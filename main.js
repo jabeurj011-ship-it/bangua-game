@@ -4,6 +4,11 @@ import { GeoNavigation } from "./geo-nav.js";
 
 const videoEl = document.getElementById("camera-video");
 const canvasEl = document.getElementById("game-canvas");
+const cinematicCanvas = document.getElementById("cinematic-canvas");
+const worldModeSelect = document.getElementById("world-mode");
+const missionCitySelect = document.getElementById("mission-city");
+let cinematicScene = null;
+let worldMode = "gps";
 const ctx = canvasEl ? canvasEl.getContext("2d") : null;
 const radarCanvas = document.getElementById("radar-canvas");
 const radarCtx = radarCanvas ? radarCanvas.getContext("2d") : null;
@@ -62,7 +67,7 @@ let aimScreenX = null;
 let aimScreenY = null;
 
 // "map" = مشاهد خريطة الأقمار الصناعية الحية كخلفية، "camera" = كاميرا AR
-let viewMode = "map";
+let viewMode = "cinematic";
 let cockpitVisible = true;
 let currentWeapon = "gun", isFiring = false;
 let lastShotTime = 0, lastSpawnTime = 0;
@@ -109,30 +114,27 @@ function positionReticle(x, y) {
 function applyViewMode() {
   if (!miniMapWrapper || !viewModeBtn || !videoEl) return;
   if (viewMode === "map") {
+    cinematicCanvas?.classList.add("hidden");
     videoEl.classList.add("hidden");
     miniMapWrapper.classList.remove("map-mini", "map-expanded");
-    miniMapWrapper.style.top = "0px";
-    miniMapWrapper.style.left = "0px";
-    miniMapWrapper.style.width = "100vw";
-    miniMapWrapper.style.height = "100vh";
-    miniMapWrapper.style.borderRadius = "0px";
-    miniMapWrapper.style.zIndex = "1";
-    miniMapWrapper.style.pointerEvents = "none";
-    viewModeBtn.textContent = "المشهد: خريطة حية";
-    viewModeBtn.classList.add("active");
+    Object.assign(miniMapWrapper.style,{top:"0px",left:"0px",width:"100vw",height:"100vh",borderRadius:"0px",zIndex:"1",pointerEvents:"none"});
+    viewModeBtn.textContent = "المشهد: خريطة الأقمار";
+  } else if (viewMode === "camera") {
+    cinematicCanvas?.classList.add("hidden");
+    miniMapWrapper.style.zIndex = "7"; miniMapWrapper.style.pointerEvents = "auto";
+    miniMapWrapper.style.borderRadius = "10px"; miniMapWrapper.classList.add("map-mini");
+    miniMapWrapper.style.top = "118px"; miniMapWrapper.style.left = "10px";
+    miniMapWrapper.style.width = ""; miniMapWrapper.style.height = "";
+    videoEl.classList.remove("hidden"); viewModeBtn.textContent = "المشهد: كاميرا AR";
   } else {
-    miniMapWrapper.style.zIndex = "7";
-    miniMapWrapper.style.pointerEvents = "auto";
-    miniMapWrapper.style.borderRadius = "10px";
-    miniMapWrapper.classList.add("map-mini");
-    miniMapWrapper.style.top = "118px";
-    miniMapWrapper.style.left = "10px";
-    miniMapWrapper.style.width = "";
-    miniMapWrapper.style.height = "";
-    videoEl.classList.remove("hidden");
-    viewModeBtn.textContent = "المشهد: كاميرا AR";
-    viewModeBtn.classList.remove("active");
+    videoEl.classList.add("hidden"); cinematicCanvas?.classList.remove("hidden");
+    miniMapWrapper.style.zIndex = "7"; miniMapWrapper.style.pointerEvents = "auto";
+    miniMapWrapper.style.borderRadius = "10px"; miniMapWrapper.classList.add("map-mini");
+    miniMapWrapper.style.top = "118px"; miniMapWrapper.style.left = "10px";
+    miniMapWrapper.style.width = ""; miniMapWrapper.style.height = "";
+    viewModeBtn.textContent = "المشهد: سينمائي 3D";
   }
+  viewModeBtn.classList.toggle("active", viewMode === "cinematic");
   geoNav.invalidateMapSize();
 }
 
@@ -292,10 +294,11 @@ function updateHud() {
   if (altMarkerEl) altMarkerEl.textContent = `${altitudeM}m`;
 
   const st = geoNav.getStatus(speedKmh);
-  if (moroccoDistEl) moroccoDistEl.textContent = `${st.distanceKm} كم`;
-  if (moroccoEtaEl) moroccoEtaEl.textContent = st.etaText;
+  if (moroccoDistEl) moroccoDistEl.textContent = worldMode === "mission" ? `${st.distanceKm} كم` : "موقعك الحالي";
+  if (moroccoEtaEl) moroccoEtaEl.textContent = worldMode === "mission" ? st.etaText : (st.hasRealFix ? "GPS مباشر" : "بانتظار GPS");
   if (gpsCoordsEl) {
-    gpsCoordsEl.textContent = `${st.hasRealFix ? "GPS" : "SIM"}: ${st.lat.toFixed(3)}, ${st.lng.toFixed(3)}`;
+    const source = worldMode === "mission" ? "MISSION" : (st.hasRealFix ? "GPS LIVE" : "GPS WAIT");
+    gpsCoordsEl.textContent = `${source}: ${st.lat.toFixed(5)}, ${st.lng.toFixed(5)}`;
   }
 }
 
@@ -307,7 +310,7 @@ function updateGame(dt) {
   if (muzzleFlashTimer > 0) muzzleFlashTimer = Math.max(0, muzzleFlashTimer - dt);
   if (isFiring && currentWeapon === "gun") fireWeapon();
 
-  geoNav.advanceFlight(speedKmh, dt);
+  if (worldMode === "mission") geoNav.advanceFlight(speedKmh, dt);
   sfx.updateEngineSpeed(speedKmh);
 
   const proximityBoost = Math.max(0.25, 2200 / Math.max(120, altitudeM));
@@ -623,6 +626,7 @@ function loop(now) {
   if (running) {
     updateGame(dt);
     renderGame();
+    if (viewMode === "cinematic" && cinematicScene) cinematicScene.update({speed:speedKmh, heading:geoNav.heading, pitch:sensors.pitch, cinematic:true});
   }
   requestAnimationFrame(loop);
 }
@@ -658,7 +662,7 @@ cockpitBtn?.addEventListener("click", () => {
 });
 
 viewModeBtn?.addEventListener("click", () => {
-  viewMode = viewMode === "map" ? "camera" : "map";
+  viewMode = viewMode === "cinematic" ? "map" : (viewMode === "map" ? "camera" : "cinematic");
   applyViewMode();
 });
 
@@ -713,14 +717,30 @@ startBtn?.addEventListener("click", async () => {
   bullets = [];
   activeMissiles = [];
 
+  worldMode = worldModeSelect?.value || "gps";
+  if (worldMode === "mission" && missionCitySelect?.value) {
+    const [lat,lng,name] = missionCitySelect.value.split(",");
+    geoNav.setMission(lat,lng,name);
+  } else {
+    geoNav.followRealGps = true;
+  }
   hideOverlay();
   running = true;
   lastSpawnTime = performance.now();
   spawnAircraft();
 
   geoNav.initMap("tactical-map");
+  if (!cinematicScene && cinematicCanvas) {
+    try {
+      const { CinematicScene } = await import("./cinematic-scene.js");
+      cinematicScene = new CinematicScene(cinematicCanvas);
+    } catch (err) {
+      console.warn("3D scene unavailable; using 2D fallback", err);
+      viewMode = "map";
+    }
+  }
   applyViewMode();
-  geoNav.startWatch(() => updateHud());
+  if (worldMode === "gps") geoNav.startWatch(() => updateHud());
   updateHud();
 
   try {
@@ -733,3 +753,5 @@ startBtn?.addEventListener("click", async () => {
     sfx.updateEngineSpeed(speedKmh);
   } catch (_) {}
 });
+
+if ("serviceWorker" in navigator && location.protocol !== "file:") { navigator.serviceWorker.register("./service-worker.js").catch(() => {}); }

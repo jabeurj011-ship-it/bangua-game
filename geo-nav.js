@@ -7,6 +7,7 @@ export const MOROCCO_TARGET = {
 export class GeoNavigation {
   constructor(target = MOROCCO_TARGET) {
     this.target = target;
+    this.missionName = target.name;
     this.lat = 33.8815;
     this.lng = 10.0982;
     this.heading = 270;
@@ -59,12 +60,10 @@ export class GeoNavigation {
     });
 
     this.planeMarker = L.marker([this.lat, this.lng], { icon: planeIcon }).addTo(this.map);
-    L.marker([this.target.lat, this.target.lng], { icon: targetIcon }).addTo(this.map);
-
-    this.routeLine = L.polyline(
-      [[this.lat, this.lng], [this.target.lat, this.target.lng]],
-      { color: "#38bdf8", weight: 2, dashArray: "6, 6", opacity: 0.85 }
-    ).addTo(this.map);
+    if (!this.followRealGps) {
+      this.targetMarker = L.marker([this.target.lat, this.target.lng], { icon: targetIcon }).addTo(this.map);
+      this.routeLine = L.polyline([[this.lat, this.lng], [this.target.lat, this.target.lng]], { color: "#38bdf8", weight: 2, dashArray: "6, 6", opacity: 0.85 }).addTo(this.map);
+    }
 
     this.traveledPath = [[this.lat, this.lng]];
     this.trailLine = L.polyline(this.traveledPath, {
@@ -94,16 +93,36 @@ export class GeoNavigation {
     }
   }
 
+  setMission(lat, lng, name) {
+    this.target = { name, lat: Number(lat), lng: Number(lng) };
+    this.missionName = name;
+    this.lat = Number(lat) - 0.18; this.lng = Number(lng) - 0.18;
+    this.followRealGps = false;
+    this.hasRealFix = false;
+    this.traveledPath = [[this.lat, this.lng]];
+    if (this.map) {
+      this.map.setView([this.lat, this.lng], 7);
+      this.syncMap();
+    }
+  }
+
   startWatch(onUpdate) {
+    this.followRealGps = true;
     if (!navigator.geolocation) return;
     this.watchId = navigator.geolocation.watchPosition(
       (pos) => {
-        if (!this.hasRealFix) {
-          this.lat = pos.coords.latitude;
-          this.lng = pos.coords.longitude;
-          this.traveledPath = [[this.lat, this.lng]];
-          this.hasRealFix = true;
+        this.lat = pos.coords.latitude;
+        this.lng = pos.coords.longitude;
+        this.accuracyM = pos.coords.accuracy;
+        if (!this.hasRealFix) this.traveledPath = [[this.lat, this.lng]];
+        else {
+          const last = this.traveledPath[this.traveledPath.length - 1];
+          if (!last || Math.hypot(this.lat-last[0], this.lng-last[1]) > 0.00015) {
+            this.traveledPath.push([this.lat, this.lng]);
+            if (this.traveledPath.length > 250) this.traveledPath.shift();
+          }
         }
+        this.hasRealFix = true;
         if (typeof pos.coords.heading === "number" && !Number.isNaN(pos.coords.heading)) {
           this.heading = pos.coords.heading;
         }
@@ -123,7 +142,8 @@ export class GeoNavigation {
   }
 
   advanceFlight(speedKmh, dtSeconds) {
-    if (!speedKmh || speedKmh <= 0) return;
+    // GPS mode follows the real device position; it never fabricates aircraft travel.
+    if (this.followRealGps || !speedKmh || speedKmh <= 0) return;
     const distKm = this.distanceToMoroccoKm();
     if (distKm <= 1) return;
 
@@ -179,7 +199,8 @@ export class GeoNavigation {
       lat: this.lat,
       lng: this.lng,
       distanceKm: Math.round(this.distanceToMoroccoKm()),
-      etaText: this.etaToMorocco(speedKmh)
+      etaText: this.etaToMorocco(speedKmh),
+      destinationName: this.missionName || this.target.name
     };
   }
 }

@@ -1,0 +1,14 @@
+{
+  "name": "Bangua — Cinematic Air Operations",
+  "short_name": "Bangua",
+  "description": "لعبة طيران ومهام جوية خيالية بمواقع جغرافية حقيقية ومشاهد ثلاثية الأبعاد.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#071321",
+  "theme_color": "#071321",
+  "icons": [{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
