@@ -66,6 +66,8 @@ const missionManager = new MissionManager();
 const progressStore = new ProgressStore();
 const mobileProfile = getMobilePerformanceProfile();
 let activeCampaign = false;
+let activeMission = null;
+let missionElapsed = 0;
 let campaignLaunchApproved = false;
 let cinematicLaunchPending = false;
 let introPlaying = false;
@@ -331,6 +333,25 @@ function fireWeapon() {
   updateHud();
 }
 
+function updateMissionObjective() {
+  const panel = document.getElementById("mission-objective");
+  if (!panel || !activeCampaign || !activeMission) { panel?.classList.add("hidden"); return; }
+  panel.classList.remove("hidden");
+  const escort = activeMission.type === "escort";
+  const goal = escort ? 75 : (activeMission.type === "recon" ? 600 : 300);
+  const current = escort ? missionElapsed : score;
+  const ratio = Math.max(0, Math.min(1, current / goal));
+  const title = escort ? "حافظ على المرافقة حتى اكتمال العبور" : (activeMission.type === "recon" ? "اجمع بيانات الاستطلاع — 600 نقطة" : "أكمل التدريب — 300 نقطة");
+  const fmt = (seconds) => String(Math.floor(seconds / 60)).padStart(2,"0") + ":" + String(Math.floor(seconds % 60)).padStart(2,"0");
+  const timer = document.getElementById("objective-timer");
+  const label = document.getElementById("objective-title");
+  const progress = document.getElementById("objective-progress");
+  const fill = document.getElementById("objective-fill");
+  if (timer) timer.textContent = escort ? fmt(Math.max(0, goal - missionElapsed)) : fmt(missionElapsed);
+  if (label) label.textContent = title;
+  if (progress) progress.textContent = escort ? Math.floor(current) + " / " + goal + " ثانية" : Math.min(score, goal) + " / " + goal;
+  if (fill) fill.style.width = (ratio * 100) + "%";
+}
 function updateHud() {
   if (healthBarEl) healthBarEl.style.width = `${health}%`;
   if (healthTextEl) healthTextEl.textContent = `${Math.round(health)}%`;
@@ -343,6 +364,7 @@ function updateHud() {
   if (altEl) altEl.textContent = altitudeM;
   if (altMarkerEl) altMarkerEl.textContent = `${altitudeM}m`;
 
+  updateMissionObjective();
   const st = geoNav.getStatus(speedKmh);
   if (worldMode === "campaign") {
     if (moroccoDistEl) moroccoDistEl.textContent = "منطقة تدريب خيالية";
@@ -367,6 +389,7 @@ function updateGame(dt) {
   if (isFiring && currentWeapon === "gun") fireWeapon();
 
   if (worldMode === "mission") geoNav.advanceFlight(speedKmh, dt);
+  if (activeCampaign) missionElapsed += dt;
   sfx.updateEngineSpeed(speedKmh);
 
   const proximityBoost = Math.max(0.25, 2200 / Math.max(120, altitudeM));
@@ -439,7 +462,10 @@ function updateGame(dt) {
   particles = particles.filter((p) => p.life > 0);
 
   updateHud();
-  if (activeCampaign && score >= 300) completeCampaignMission();
+  if (activeCampaign && activeMission) {
+    const objectiveComplete = activeMission.type === "escort" ? missionElapsed >= 75 : (activeMission.type === "recon" ? score >= 600 : score >= 300);
+    if (objectiveComplete) completeCampaignMission();
+  }
 }
 
 /* خطوط سرعة جوية شفافة فوق صور الأقمار الصناعية لإعطاء إحساس الحركة دون حجب الخريطة */
@@ -698,6 +724,8 @@ function completeCampaignMission() {
   });
   if (!outcome) return;
   activeCampaign = false;
+  activeMission = null;
+  document.getElementById("mission-objective")?.classList.add("hidden");
   running = false;
   isFiring = false;
   geoNav.stopWatch();
@@ -793,6 +821,8 @@ startBtn?.addEventListener("click", async () => {
     const selectedId = campaignMissionSelect?.value || "training-sortie";
     const mission = missionManager.start(selectedId);
     if (!mission) return;
+    activeMission = mission;
+    missionElapsed = 0;
     if (overlayTitle) overlayTitle.textContent = "إحاطة المهمة";
     if (overlayDesc) overlayDesc.textContent = mission.briefing;
     startBtn?.classList.add("hidden");
@@ -827,6 +857,7 @@ startBtn?.addEventListener("click", async () => {
   startBtn?.classList.remove("hidden");
   skipCinematicBtn?.classList.add("hidden");
   activeCampaign = worldModeSelect?.value === "campaign";
+  if (!activeCampaign) activeMission = null;
   health = 100;
   score = 0;
   wave = 1;
