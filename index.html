@@ -3,23 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Bangua — الدفاع الجوي التكتيكي 360°</title>
+  <title>Bangua — ملاحة الفضاء والرادار</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <video id="camera-video" autoplay playsinline muted></video>
+  <video id="camera-video" autoplay playsinline muted class="hidden"></video>
   <canvas id="game-canvas"></canvas>
   <div id="damage-flash"></div>
 
   <div id="hud">
     <div class="hud-top">
       <div class="status-panel">
-        <div class="label-row">
-          <span>الدرع</span>
-          <span id="health-text">100%</span>
-        </div>
-        <div class="bar-wrap">
-          <div id="health-bar"></div>
+        <div class="label-row"><span>الدرع</span><span id="health-text">100%</span></div>
+        <div class="bar-wrap"><div id="health-bar"></div></div>
+        <div class="geo-info">
+          <div>المغرب: <strong id="morocco-dist">-- كم</strong></div>
+          <div>الوصول: <strong id="morocco-eta">--:--</strong></div>
+          <div id="gps-coords" class="coords-text">GPS: بانتظار الموقع...</div>
         </div>
       </div>
 
@@ -29,21 +29,24 @@
       </div>
 
       <div class="stats-box">
-        <div>الأهداف المدمرة: <strong id="score-val">0</strong></div>
-        <div>الموجة: <strong id="wave-val">1</strong></div>
+        <div class="speed-box">السرعة: <strong id="speed-val">400</strong> كم/س</div>
+        <div>الأهداف: <strong id="score-val">0</strong> | موجة: <strong id="wave-val">1</strong></div>
       </div>
     </div>
 
     <div id="reticle"></div>
 
     <div class="hud-bottom">
-      <div class="weapons-panel">
-        <button id="gun-btn" class="weapon-btn active" type="button">
-          رشاش فولكان (ذخيرة لا نهائية)
-        </button>
-        <button id="missile-btn" class="weapon-btn" type="button">
-          صاروخ موجه | الصواريخ: <strong id="missiles-val">5</strong>
-        </button>
+      <div class="controls-left">
+        <div class="throttle-box">
+          <label for="throttle-slider">متحكم السرعة (0–1000 كم/س)</label>
+          <input id="throttle-slider" type="range" min="0" max="1000" step="10" value="400" />
+        </div>
+        <div class="weapons-panel">
+          <button id="gun-btn" class="weapon-btn active" type="button">رشاش فولكان</button>
+          <button id="missile-btn" class="weapon-btn" type="button">صاروخ (<strong id="missiles-val">5</strong>)</button>
+          <button id="bg-mode-btn" class="weapon-btn" type="button">الوضع: الفضاء</button>
+        </div>
       </div>
 
       <button id="fire-btn" type="button">إطلاق</button>
@@ -52,16 +55,9 @@
 
   <div id="overlay">
     <div class="card">
-      <div class="badge">نظام الدفاع الجوي الميداني // مجاني 100%</div>
-      <h1 id="overlay-title">Bangua — DRONE STRIKE 360°</h1>
-      <p id="overlay-desc" class="desc">
-        حوّل غرفتك إلى منطقة اشتباك جوي. وجّه هاتفك حولك وفي الأعلى لرصد الطائرات المسيّرة المعادية وإسقاطها قبل اختراق محيطك.
-      </p>
-      <div class="tips">
-        • يتطلب تفعيل الكاميرا وحساسات الحركة.<br />
-        • يمكنك أيضاً سحب الشاشة بإصبعك لتوجيه التصويب.<br />
-        • الرشاش سريع ومستمر، والصاروخ الموجه يضرب الهدف المقفول عليه.
-      </div>
+      <div class="badge">ملاحة GPS + مسار الطائرة في الفضاء</div>
+      <h1 id="overlay-title">Bangua — ORBIT & NAV</h1>
+      <p id="overlay-desc" class="desc">تحكم بسرعة الطائرة حتى 1000 كم/س، تتبع مسارها في الفضاء، واحسب زمن الوصول للمغرب عبر إحداثيات الخريطة.</p>
       <button id="start-btn" class="primary-btn" type="button">بدء العملية العسكرية</button>
     </div>
   </div>

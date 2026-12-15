@@ -1,7 +1,7 @@
 export class SensorManager {
   constructor() {
-    this.yaw = 0;       // الاتجاه الأفقي 0..360 درجة
-    this.pitch = 0;     // الميل الرأسي للأعلى/للأسفل بالدرجات
+    this.yaw = 0;
+    this.pitch = 0;
     this.hasGyro = false;
     this.lastTouchX = null;
     this.lastTouchY = null;
@@ -25,9 +25,7 @@ export class SensorManager {
         if (res === "granted") {
           this.hasGyro = true;
         }
-      } catch (_) {
-        // المتابعة عبر البديل اللمسي
-      }
+      } catch (_) {}
     } else if ("DeviceOrientationEvent" in window) {
       this.hasGyro = true;
     }
@@ -37,10 +35,8 @@ export class SensorManager {
     window.addEventListener("deviceorientation", (event) => {
       if (event.alpha === null && event.beta === null) return;
       this.hasGyro = true;
-
       const rawYaw = event.webkitCompassHeading ?? event.alpha ?? 0;
       const rawPitch = (event.beta ?? 70) - 70;
-
       this.yaw = this.normalizeAngle(rawYaw + this.touchYawOffset);
       this.pitch = this.clamp(rawPitch + this.touchPitchOffset, -55, 65);
     }, true);
@@ -49,7 +45,7 @@ export class SensorManager {
   bindTouchFallback() {
     window.addEventListener("touchstart", (e) => {
       const target = e.target;
-      if (target && (target.closest("#fire-btn") || target.closest(".weapon-btn"))) {
+      if (target && (target.closest("#fire-btn") || target.closest(".weapon-btn") || target.closest(".throttle-box"))) {
         return;
       }
       if (e.touches.length === 1) {
