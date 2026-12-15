@@ -75,11 +75,12 @@ const cinematicDirector = new CinematicDirector({
     if (overlayDesc) overlayDesc.textContent = cue.text || "";
   },
   onFinish: () => {
+    const shouldLaunch = cinematicLaunchPending;
     introPlaying = false;
     cinematicLaunchPending = false;
     skipCinematicBtn?.classList.add("hidden");
-    if (campaignLaunchApproved) {
-      campaignLaunchApproved = false;
+    if (shouldLaunch) {
+      campaignLaunchApproved = true;
       startBtn?.click();
     }
   }
