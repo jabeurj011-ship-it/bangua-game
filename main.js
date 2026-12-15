@@ -1,12 +1,20 @@
 import { SensorManager } from "./sensors.js";
 import { sfx } from "./audio.js";
 import { GeoNavigation } from "./geo-nav.js";
+import { MissionManager } from "./mission-manager.js";
+import { ProgressStore } from "./progress-store.js";
+import { CinematicDirector } from "./cinematic-director.js";
+import { getMobilePerformanceProfile } from "./mobile-performance.js";
 
 const videoEl = document.getElementById("camera-video");
 const canvasEl = document.getElementById("game-canvas");
 const cinematicCanvas = document.getElementById("cinematic-canvas");
 const worldModeSelect = document.getElementById("world-mode");
 const missionCitySelect = document.getElementById("mission-city");
+const campaignMissionSelect = document.getElementById("campaign-mission");
+const campaignMissionField = document.getElementById("campaign-mission-field");
+const campaignProgressEl = document.getElementById("campaign-progress");
+const skipCinematicBtn = document.getElementById("skip-cinematic-btn");
 let cinematicScene = null;
 let worldMode = "gps";
 const ctx = canvasEl ? canvasEl.getContext("2d") : null;
@@ -54,6 +62,48 @@ const fireBtn = document.getElementById("fire-btn");
 
 const sensors = new SensorManager();
 const geoNav = new GeoNavigation();
+const missionManager = new MissionManager();
+const progressStore = new ProgressStore();
+const mobileProfile = getMobilePerformanceProfile();
+let activeCampaign = false;
+let campaignLaunchApproved = false;
+let cinematicLaunchPending = false;
+let introPlaying = false;
+const cinematicDirector = new CinematicDirector({
+  onCue: (cue) => {
+    if (overlayTitle) overlayTitle.textContent = cue.title || "BANGUA — إحاطة المهمة";
+    if (overlayDesc) overlayDesc.textContent = cue.text || "";
+  },
+  onFinish: () => {
+    const shouldLaunch = cinematicLaunchPending;
+    introPlaying = false;
+    cinematicLaunchPending = false;
+    overlayEl?.classList.remove("cinematic-briefing");
+    skipCinematicBtn?.classList.add("hidden");
+    if (shouldLaunch) {
+      campaignLaunchApproved = true;
+      startBtn?.click();
+    }
+  }
+});
+
+function refreshCampaignProgress() {
+  const progress = progressStore.load();
+  if (campaignProgressEl) {
+    campaignProgressEl.textContent = `تقدّم الحملة: ${progress.completed.length} / 3 مهمات`;
+  }
+}
+refreshCampaignProgress();
+
+worldModeSelect?.addEventListener("change", () => {
+  const campaign = worldModeSelect.value === "campaign";
+  if (campaignMissionField) campaignMissionField.classList.toggle("hidden", !campaign);
+  const cityLabel = document.querySelector('label[for="mission-city"]');
+  if (missionCitySelect) missionCitySelect.classList.toggle("hidden", campaign || worldModeSelect.value === "gps");
+  cityLabel?.classList.toggle("hidden", campaign || worldModeSelect.value === "gps");
+  if (startBtn) startBtn.textContent = campaign ? "بدء الطلعة التدريبية" : "بدء الطيران والقتال";
+});
+worldModeSelect?.dispatchEvent(new Event("change"));
 
 let width = 0, height = 0, running = false;
 let health = 100, score = 0, wave = 1, missiles = 6;
@@ -294,11 +344,17 @@ function updateHud() {
   if (altMarkerEl) altMarkerEl.textContent = `${altitudeM}m`;
 
   const st = geoNav.getStatus(speedKmh);
-  if (moroccoDistEl) moroccoDistEl.textContent = worldMode === "mission" ? `${st.distanceKm} كم` : "موقعك الحالي";
-  if (moroccoEtaEl) moroccoEtaEl.textContent = worldMode === "mission" ? st.etaText : (st.hasRealFix ? "GPS مباشر" : "بانتظار GPS");
-  if (gpsCoordsEl) {
-    const source = worldMode === "mission" ? "MISSION" : (st.hasRealFix ? "GPS LIVE" : "GPS WAIT");
-    gpsCoordsEl.textContent = `${source}: ${st.lat.toFixed(5)}, ${st.lng.toFixed(5)}`;
+  if (worldMode === "campaign") {
+    if (moroccoDistEl) moroccoDistEl.textContent = "منطقة تدريب خيالية";
+    if (moroccoEtaEl) moroccoEtaEl.textContent = "GPS غير مطلوب";
+    if (gpsCoordsEl) gpsCoordsEl.textContent = "CAMPAIGN MODE — OFFLINE READY";
+  } else {
+    if (moroccoDistEl) moroccoDistEl.textContent = worldMode === "mission" ? `${st.distanceKm} كم` : "موقعك الحالي";
+    if (moroccoEtaEl) moroccoEtaEl.textContent = worldMode === "mission" ? st.etaText : (st.hasRealFix ? "GPS مباشر" : "بانتظار GPS");
+    if (gpsCoordsEl) {
+      const source = worldMode === "mission" ? "MISSION" : (st.hasRealFix ? "GPS LIVE" : "GPS WAIT");
+      gpsCoordsEl.textContent = `${source}: ${st.lat.toFixed(5)}, ${st.lng.toFixed(5)}`;
+    }
   }
 }
 
@@ -383,6 +439,7 @@ function updateGame(dt) {
   particles = particles.filter((p) => p.life > 0);
 
   updateHud();
+  if (activeCampaign && score >= 300) completeCampaignMission();
 }
 
 /* خطوط سرعة جوية شفافة فوق صور الأقمار الصناعية لإعطاء إحساس الحركة دون حجب الخريطة */
@@ -626,11 +683,36 @@ function loop(now) {
   if (running) {
     updateGame(dt);
     renderGame();
-    if (viewMode === "cinematic" && cinematicScene) cinematicScene.update({speed:speedKmh, heading:geoNav.heading, pitch:sensors.pitch, cinematic:true});
+  }
+  if ((running || introPlaying) && viewMode === "cinematic" && cinematicScene) {
+    cinematicScene.update({speed:speedKmh, heading:geoNav.heading, pitch:sensors.pitch, cinematic:true});
   }
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
+
+function completeCampaignMission() {
+  const outcome = missionManager.complete({
+    score,
+    rating: score >= 600 ? "A" : score >= 450 ? "B" : "C"
+  });
+  if (!outcome) return;
+  activeCampaign = false;
+  running = false;
+  isFiring = false;
+  geoNav.stopWatch();
+  progressStore.recordCompletion(outcome);
+  refreshCampaignProgress();
+  if (overlayTitle) overlayTitle.textContent = "اكتملت المهمة بنجاح";
+  if (overlayDesc) overlayDesc.textContent = `أحسنت! ${missionManager.getMission(outcome.missionId)?.title || "المهمة"} | النقاط: ${score} | التقييم: ${outcome.rating}`;
+  if (campaignMissionSelect && outcome.nextMissionId) {
+    campaignMissionSelect.value = outcome.nextMissionId;
+    if (startBtn) startBtn.textContent = "متابعة الحملة";
+  } else if (startBtn) {
+    startBtn.textContent = "إعادة التدريب";
+  }
+  showOverlay();
+}
 
 function gameOver() {
   running = false;
@@ -664,6 +746,7 @@ cockpitBtn?.addEventListener("click", () => {
 viewModeBtn?.addEventListener("click", () => {
   viewMode = viewMode === "cinematic" ? "map" : (viewMode === "map" ? "camera" : "cinematic");
   applyViewMode();
+  if (viewMode === "camera") startCamera();
 });
 
 mapLayerBtn?.addEventListener("click", () => {
@@ -706,6 +789,44 @@ window.addEventListener("pointerup", () => {
 });
 
 startBtn?.addEventListener("click", async () => {
+  if (worldModeSelect?.value === "campaign" && !campaignLaunchApproved) {
+    const selectedId = campaignMissionSelect?.value || "training-sortie";
+    const mission = missionManager.start(selectedId);
+    if (!mission) return;
+    if (overlayTitle) overlayTitle.textContent = "إحاطة المهمة";
+    if (overlayDesc) overlayDesc.textContent = mission.briefing;
+    startBtn?.classList.add("hidden");
+    skipCinematicBtn?.classList.remove("hidden");
+    cinematicLaunchPending = true;
+    introPlaying = true;
+    overlayEl?.classList.add("cinematic-briefing");
+    viewMode = "cinematic";
+    try {
+      if (!cinematicScene && cinematicCanvas) {
+        const { CinematicScene } = await import("./cinematic-scene.js");
+        cinematicScene = new CinematicScene(cinematicCanvas);
+        cinematicScene.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, mobileProfile.pixelRatioCap));
+      }
+    } catch (error) {
+      console.warn("Cinematic intro fallback", error);
+      viewMode = "map";
+    }
+    applyViewMode();
+    if (viewMode === "cinematic" && cinematicScene) {
+      cinematicScene.update({ speed: 0, heading: 0, pitch: 0, cinematic: true });
+    }
+    cinematicDirector.play([
+      { title: "BANGUA — غرفة القيادة", text: "تم استلام ملف المهمة. افحص العدادات واستعد للإقلاع.", duration: 1800 },
+      { title: mission.title, text: mission.objective, duration: 2200 },
+      { title: "بدء الطلعة", text: "تحكّم بالسرعة والارتفاع، وحرّك إصبعك لتوجيه مؤشر التصويب.", duration: 1800 }
+    ]);
+    return;
+  }
+
+  campaignLaunchApproved = false;
+  startBtn?.classList.remove("hidden");
+  skipCinematicBtn?.classList.add("hidden");
+  activeCampaign = worldModeSelect?.value === "campaign";
   health = 100;
   score = 0;
   wave = 1;
@@ -718,7 +839,10 @@ startBtn?.addEventListener("click", async () => {
   activeMissiles = [];
 
   worldMode = worldModeSelect?.value || "gps";
-  if (worldMode === "mission" && missionCitySelect?.value) {
+  if (worldMode === "campaign") {
+    geoNav.stopWatch();
+    geoNav.followRealGps = false;
+  } else if (worldMode === "mission" && missionCitySelect?.value) {
     const [lat,lng,name] = missionCitySelect.value.split(",");
     geoNav.setMission(lat,lng,name);
   } else {
@@ -729,11 +853,17 @@ startBtn?.addEventListener("click", async () => {
   lastSpawnTime = performance.now();
   spawnAircraft();
 
-  geoNav.initMap("tactical-map");
+  if (worldMode === "campaign") {
+    miniMapWrapper?.classList.add("hidden");
+  } else {
+    miniMapWrapper?.classList.remove("hidden");
+    geoNav.initMap("tactical-map");
+  }
   if (!cinematicScene && cinematicCanvas) {
     try {
       const { CinematicScene } = await import("./cinematic-scene.js");
       cinematicScene = new CinematicScene(cinematicCanvas);
+      cinematicScene.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, mobileProfile.pixelRatioCap));
     } catch (err) {
       console.warn("3D scene unavailable; using 2D fallback", err);
       viewMode = "map";
@@ -744,14 +874,20 @@ startBtn?.addEventListener("click", async () => {
   updateHud();
 
   try {
-    await sensors.init((x, y) => positionReticle(x, y));
+    if (worldMode === "campaign") {
+      sensors.initTouchOnly((x, y) => positionReticle(x, y));
+    } else {
+      await sensors.init((x, y) => positionReticle(x, y));
+      await startCamera();
+    }
   } catch (_) {}
-  try { await startCamera(); } catch (_) {}
   try {
     sfx.ensureContext();
     sfx.startEngineHum();
     sfx.updateEngineSpeed(speedKmh);
   } catch (_) {}
 });
+
+skipCinematicBtn?.addEventListener("click", () => cinematicDirector.skip());
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") { navigator.serviceWorker.register("./service-worker.js").catch(() => {}); }

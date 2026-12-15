@@ -158,12 +158,22 @@
         عالم جوي سينمائي ثلاثي الأبعاد، مواقع حقيقية عبر GPS، ومهام خيالية في مدن من العالم. اختر طريقة اللعب ثم ابدأ المهمة.
       </p>
       <label class="launch-label" for="world-mode">نمط العالم</label>
-      <select id="world-mode" class="launch-select"><option value="gps">موقعي الحقيقي GPS</option><option value="mission">مهمة في مدينة حقيقية</option></select>
+      <select id="world-mode" class="launch-select"><option value="campaign">الحملة السينمائية — دون GPS</option><option value="gps">الطيران بموقعي الحقيقي GPS</option><option value="mission">مهمة في مدينة حقيقية</option></select>
+      <div id="campaign-mission-field" class="launch-field">
+        <label class="launch-label" for="campaign-mission">اختر المهمة</label>
+        <select id="campaign-mission" class="launch-select">
+          <option value="training-sortie">01 — الطلعة التدريبية</option>
+          <option value="rescue-escort">02 — مرافقة الإنقاذ</option>
+          <option value="recon-flight">03 — الاستطلاع الجوي</option>
+        </select>
+        <p id="campaign-progress" class="campaign-progress">تقدّم الحملة: 0 / 3 مهمات</p>
+      </div>
       <label class="launch-label" for="mission-city">موقع المهمة</label>
       <select id="mission-city" class="launch-select">
         <option value="33.8815,10.0982,Gabès">قابس — تونس</option><option value="36.8065,10.1815,Tunis">تونس العاصمة</option><option value="34.7406,10.7603,Sfax">صفاقس — تونس</option><option value="33.8869,10.0982,Djerba">جربة — تونس</option><option value="33.5731,-7.5898,Casablanca">الدار البيضاء — المغرب</option><option value="48.8566,2.3522,Paris">باريس — فرنسا</option><option value="41.9028,12.4964,Rome">روما — إيطاليا</option><option value="41.0082,28.9784,Istanbul">إسطنبول — تركيا</option><option value="40.7128,-74.0060,New York">نيويورك — الولايات المتحدة</option><option value="35.6762,139.6503,Tokyo">طوكيو — اليابان</option>
       </select>
-      <button id="start-btn" class="primary-btn" type="button">بدء الطيران والقتال</button>
+      <button id="start-btn" class="primary-btn" type="button">بدء الطلعة التدريبية</button>
+      <button id="skip-cinematic-btn" class="skip-cinematic-btn hidden" type="button">تخطي المشهد</button>
     </div>
   </div>
 

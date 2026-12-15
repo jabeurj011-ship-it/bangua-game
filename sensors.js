@@ -15,6 +15,12 @@ export class SensorManager {
     this.bindDirectTouchAim();
   }
 
+  // Campaign mode starts with touch aiming and does not request motion permission.
+  initTouchOnly(onAimMove) {
+    this.onAimMove = onAimMove || null;
+    this.bindDirectTouchAim();
+  }
+
   async requestOrientationPermission() {
     if (
       typeof DeviceOrientationEvent !== "undefined" &&
