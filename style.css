@@ -83,3 +83,6 @@ h1 { font-size: 21px; margin-bottom: 8px; }
 .skip-cinematic-btn{width:100%;margin-top:8px;padding:11px;border:1px solid rgba(125,211,252,.55);border-radius:10px;background:rgba(15,23,42,.92);color:#e0f2fe;font-size:14px;font-weight:700}
 .launch-select,.primary-btn,.skip-cinematic-btn{min-height:44px;touch-action:manipulation}
 #overlay .card{max-height:92dvh;overflow-y:auto;overscroll-behavior:contain}
+
+#overlay.cinematic-briefing{background:rgba(4,8,16,.38);backdrop-filter:blur(2px)}
+#overlay.cinematic-briefing .card{background:rgba(12,20,32,.78);backdrop-filter:blur(12px);border-color:rgba(125,211,252,.72)}
