@@ -1,15 +1,15 @@
 * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
 html, body { width: 100%; height: 100%; overflow: hidden; background: #030712; color: #e6f4ea; font-family: system-ui, -apple-system, sans-serif; touch-action: none; }
 #camera-video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
-#game-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+#game-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
 
-#cockpit-overlay { position: fixed; inset: 0; z-index: 3; pointer-events: none; transition: opacity 0.25s ease; }
+#cockpit-overlay { position: fixed; inset: 0; z-index: 4; pointer-events: none; transition: opacity 0.25s ease; }
 #cockpit-overlay.cockpit-hidden { opacity: 0; }
 .cockpit-svg { width: 100%; height: 100%; display: block; }
 
-#hud { position: fixed; inset: 0; z-index: 4; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 10px; }
+#hud { position: fixed; inset: 0; z-index: 6; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 10px; }
 .hud-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
-.status-panel, .stats-box { background: rgba(6, 14, 24, 0.82); border: 1px solid rgba(57, 255, 136, 0.38); border-radius: 10px; padding: 6px 9px; font-size: 11.5px; backdrop-filter: blur(5px); }
+.status-panel, .stats-box { background: rgba(6, 14, 24, 0.84); border: 1px solid rgba(57, 255, 136, 0.38); border-radius: 10px; padding: 6px 9px; font-size: 11.5px; backdrop-filter: blur(5px); }
 .status-panel { min-width: 142px; max-width: 38%; }
 .stats-box { min-width: 126px; text-align: right; }
 .label-row { display: flex; justify-content: space-between; margin-bottom: 3px; color: #9be7b8; font-size: 11px; }
@@ -26,29 +26,31 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #030712; c
 #radar-canvas { width: 100%; height: 100%; display: block; }
 .radar-tag { position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); font-size: 7.5px; color: #39ff88; letter-spacing: 0.4px; }
 
-/* الخريطة التكتيكية الحية */
-#mini-map-wrapper { position: fixed; top: 118px; left: 10px; z-index: 5; pointer-events: auto; background: rgba(6, 14, 24, 0.9); border: 1px solid rgba(56, 189, 248, 0.55); border-radius: 10px; overflow: hidden; transition: all 0.25s ease; box-shadow: 0 6px 20px rgba(0,0,0,0.55); }
-#mini-map-wrapper.map-mini { width: 136px; height: 112px; }
+#mini-map-wrapper { position: fixed; top: 118px; left: 10px; z-index: 7; pointer-events: auto; background: rgba(6, 14, 24, 0.92); border: 1px solid rgba(56, 189, 248, 0.55); border-radius: 10px; overflow: hidden; transition: all 0.25s ease; box-shadow: 0 6px 20px rgba(0,0,0,0.55); }
+#mini-map-wrapper.map-mini { width: 146px; height: 116px; }
 #mini-map-wrapper.map-expanded { width: calc(100vw - 20px); height: 44vh; top: 112px; left: 10px; }
-.map-header { display: flex; justify-content: space-between; align-items: center; padding: 3px 7px; background: rgba(15, 23, 42, 0.95); font-size: 10px; color: #7dd3fc; border-bottom: 1px solid rgba(56, 189, 248, 0.3); }
-.map-header button { background: rgba(56, 189, 248, 0.2); border: 1px solid rgba(56, 189, 248, 0.5); color: #e0f2fe; border-radius: 5px; padding: 1px 6px; font-size: 9.5px; cursor: pointer; }
+.map-header { display: flex; justify-content: space-between; align-items: center; padding: 3px 6px; background: rgba(15, 23, 42, 0.95); font-size: 9.5px; color: #7dd3fc; border-bottom: 1px solid rgba(56, 189, 248, 0.3); gap: 4px; }
+.map-actions { display: flex; gap: 3px; }
+.map-header button { background: rgba(56, 189, 248, 0.22); border: 1px solid rgba(56, 189, 248, 0.5); color: #e0f2fe; border-radius: 5px; padding: 1px 5px; font-size: 9px; cursor: pointer; }
 #tactical-map { width: 100%; height: calc(100% - 22px); background: #09111e; }
 
-/* مؤشر الارتفاع الجانبي */
-.alt-ladder { position: fixed; right: 10px; top: 50%; transform: translateY(-50%); width: 54px; height: 150px; border-left: 2px solid rgba(56, 189, 248, 0.55); background: rgba(6, 14, 24, 0.55); border-radius: 6px; z-index: 4; pointer-events: none; display: flex; align-items: center; justify-content: flex-end; padding-right: 4px; }
-.alt-marker { background: rgba(14, 116, 144, 0.85); border: 1px solid #38bdf8; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 5px; border-radius: 4px; direction: ltr; }
+.alt-ladder { position: fixed; right: 10px; top: 50%; transform: translateY(-50%); width: 56px; height: 150px; border-left: 2px solid rgba(56, 189, 248, 0.55); background: rgba(6, 14, 24, 0.55); border-radius: 6px; z-index: 6; pointer-events: none; display: flex; align-items: center; justify-content: flex-end; padding-right: 4px; }
+.alt-marker { background: rgba(14, 116, 144, 0.88); border: 1px solid #38bdf8; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 5px; border-radius: 4px; direction: ltr; }
 
-#reticle { position: fixed; top: 48%; left: 50%; width: 72px; height: 72px; transform: translate(-50%, -50%); border: 1.5px solid rgba(57, 255, 136, 0.8); border-radius: 50%; z-index: 4; pointer-events: none; transition: transform 0.1s ease, border-color 0.1s ease; }
-.reticle-cross { position: absolute; inset: 18px; border: 1px dashed rgba(57, 255, 136, 0.5); border-radius: 50%; }
-#reticle.locked { border-color: #ff3b30; transform: translate(-50%, -50%) scale(1.14); box-shadow: 0 0 14px rgba(255, 59, 48, 0.55); }
+/* جهاز التصويب المتحرك مباشرة مع الإصبع */
+#reticle { position: fixed; top: 50%; left: 50%; width: 74px; height: 74px; transform: translate(-50%, -50%); border: 2px solid rgba(57, 255, 136, 0.85); border-radius: 50%; z-index: 6; pointer-events: none; transition: border-color 0.08s ease, box-shadow 0.08s ease; }
+.reticle-ring { position: absolute; inset: 14px; border: 1px dashed rgba(57, 255, 136, 0.65); border-radius: 50%; }
+.reticle-dot { position: absolute; top: 50%; left: 50%; width: 6px; height: 6px; transform: translate(-50%, -50%); background: #39ff88; border-radius: 50%; }
+#reticle.locked { border-color: #ff3b30; box-shadow: 0 0 16px rgba(255, 59, 48, 0.75); }
+#reticle.locked .reticle-dot { background: #ff3b30; }
 
-.hud-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; z-index: 5; }
+.hud-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; z-index: 7; }
 .controls-left { display: flex; flex-direction: column; gap: 6px; pointer-events: auto; flex: 1; max-width: calc(100% - 96px); }
 .sliders-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.slider-card { background: rgba(6, 14, 24, 0.86); border: 1px solid rgba(57, 255, 136, 0.35); border-radius: 9px; padding: 5px 8px; font-size: 10.5px; color: #a7f3d0; }
+.slider-card { background: rgba(6, 14, 24, 0.88); border: 1px solid rgba(57, 255, 136, 0.35); border-radius: 9px; padding: 5px 8px; font-size: 10.5px; color: #a7f3d0; }
 .slider-card input { width: 100%; margin-top: 3px; accent-color: #39ff88; }
 .weapons-panel { display: flex; flex-wrap: wrap; gap: 5px; }
-.weapon-btn { background: rgba(10, 18, 28, 0.88); color: #e6f4ea; border: 1px solid rgba(155, 231, 184, 0.35); border-radius: 7px; padding: 6px 8px; font-size: 10.5px; font-weight: 600; cursor: pointer; }
+.weapon-btn { background: rgba(10, 18, 28, 0.9); color: #e6f4ea; border: 1px solid rgba(155, 231, 184, 0.35); border-radius: 7px; padding: 6px 8px; font-size: 10.5px; font-weight: 600; cursor: pointer; }
 .weapon-btn.active { border-color: #39ff88; background: rgba(20, 65, 42, 0.92); color: #8affb8; }
 
 #fire-btn { pointer-events: auto; width: 84px; height: 84px; border-radius: 50%; border: 2.5px solid #ff5252; background: radial-gradient(circle, rgba(220, 38, 38, 0.92), rgba(127, 29, 29, 0.92)); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; flex-shrink: 0; box-shadow: 0 0 18px rgba(239, 68, 68, 0.45); }
@@ -61,6 +63,6 @@ h1 { font-size: 21px; margin-bottom: 8px; }
 .desc { font-size: 13px; line-height: 1.6; color: #cbd5e1; margin-bottom: 16px; }
 .primary-btn { width: 100%; padding: 13px; border: none; border-radius: 10px; background: #22c55e; color: #041309; font-size: 15px; font-weight: 800; cursor: pointer; }
 
-#damage-flash { position: fixed; inset: 0; z-index: 6; pointer-events: none; background: radial-gradient(circle, transparent 45%, rgba(255, 30, 30, 0.48) 100%); opacity: 0; transition: opacity 0.14s ease; }
+#damage-flash { position: fixed; inset: 0; z-index: 8; pointer-events: none; background: radial-gradient(circle, transparent 45%, rgba(255, 30, 30, 0.48) 100%); opacity: 0; transition: opacity 0.14s ease; }
 #damage-flash.active { opacity: 1; }
 .hidden { display: none !important; }

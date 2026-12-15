@@ -7,13 +7,15 @@ export const MOROCCO_TARGET = {
 export class GeoNavigation {
   constructor(target = MOROCCO_TARGET) {
     this.target = target;
-    // إحداثيات افتراضية ابتدائية (تونس/قابس) إلى أن يلتقط GPS موقع المستخدم الفعلي
     this.lat = 33.8815;
     this.lng = 10.0982;
     this.heading = 270;
     this.hasRealFix = false;
     this.watchId = null;
     this.map = null;
+    this.satelliteLayer = null;
+    this.streetLayer = null;
+    this.isSatellite = true;
     this.planeMarker = null;
     this.routeLine = null;
     this.traveledPath = [];
@@ -28,13 +30,19 @@ export class GeoNavigation {
     this.map = L.map(containerId, {
       zoomControl: false,
       attributionControl: false
-    }).setView([this.lat, this.lng], 6);
+    }).setView([this.lat, this.lng], 7);
 
-    // بلاطات خرائط داكنة تكتيكية مجانية
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-      subdomains: "abcd",
-      maxZoom: 18
-    }).addTo(this.map);
+    // طبقة الأقمار الصناعية الحقيقية (Esri World Imagery) وطبقة الخرائط التكتيكية
+    this.satelliteLayer = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      { maxZoom: 18 }
+    );
+    this.streetLayer = L.tileLayer(
+      "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+      { subdomains: "abcd", maxZoom: 18 }
+    );
+
+    this.satelliteLayer.addTo(this.map);
 
     const planeIcon = L.divIcon({
       className: "fighter-map-icon",
@@ -55,7 +63,7 @@ export class GeoNavigation {
 
     this.routeLine = L.polyline(
       [[this.lat, this.lng], [this.target.lat, this.target.lng]],
-      { color: "#38bdf8", weight: 2, dashArray: "6, 6", opacity: 0.8 }
+      { color: "#38bdf8", weight: 2, dashArray: "6, 6", opacity: 0.85 }
     ).addTo(this.map);
 
     this.traveledPath = [[this.lat, this.lng]];
@@ -64,6 +72,20 @@ export class GeoNavigation {
       weight: 2.5,
       opacity: 0.95
     }).addTo(this.map);
+  }
+
+  toggleLayer() {
+    if (!this.map || !this.satelliteLayer || !this.streetLayer) return this.isSatellite;
+    if (this.isSatellite) {
+      this.map.removeLayer(this.satelliteLayer);
+      this.streetLayer.addTo(this.map);
+      this.isSatellite = false;
+    } else {
+      this.map.removeLayer(this.streetLayer);
+      this.satelliteLayer.addTo(this.map);
+      this.isSatellite = true;
+    }
+    return this.isSatellite;
   }
 
   invalidateMapSize() {
@@ -100,7 +122,6 @@ export class GeoNavigation {
     }
   }
 
-  // تحريك المركبة فعلياً على الخريطة نحو المغرب حسب السرعة (كم/س) والزمن المنقضي (ثوانٍ)
   advanceFlight(speedKmh, dtSeconds) {
     if (!speedKmh || speedKmh <= 0) return;
     const distKm = this.distanceToMoroccoKm();

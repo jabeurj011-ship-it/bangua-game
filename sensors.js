@@ -2,17 +2,17 @@ export class SensorManager {
   constructor() {
     this.yaw = 0;
     this.pitch = 0;
+    this.aimX = null; // إحداثي التصويب المباشر بالإصبع على الشاشة (0..1)
+    this.aimY = null;
     this.hasGyro = false;
-    this.lastTouchX = null;
-    this.lastTouchY = null;
-    this.touchYawOffset = 0;
-    this.touchPitchOffset = 0;
+    this.onAimMove = null;
   }
 
-  async init() {
+  async init(onAimMove) {
+    this.onAimMove = onAimMove || null;
     await this.requestOrientationPermission();
     this.bindDeviceOrientation();
-    this.bindTouchFallback();
+    this.bindDirectTouchAim();
   }
 
   async requestOrientationPermission() {
@@ -31,51 +31,62 @@ export class SensorManager {
 
   bindDeviceOrientation() {
     window.addEventListener("deviceorientation", (event) => {
+      if (this.aimX !== null && this.aimY !== null) return; // الأولوية لحركة الإصبع المباشرة عند لمس الشاشة
       if (event.alpha === null && event.beta === null) return;
       this.hasGyro = true;
       const rawYaw = event.webkitCompassHeading ?? event.alpha ?? 0;
       const rawPitch = (event.beta ?? 70) - 70;
-      this.yaw = this.normalizeAngle(rawYaw + this.touchYawOffset);
-      this.pitch = this.clamp(rawPitch + this.touchPitchOffset, -55, 65);
+      this.yaw = this.normalizeAngle(rawYaw);
+      this.pitch = this.clamp(rawPitch, -55, 65);
     }, true);
   }
 
-  bindTouchFallback() {
-    window.addEventListener("touchstart", (e) => {
-      const target = e.target;
-      if (target && (
-        target.closest("#fire-btn") ||
-        target.closest(".weapon-btn") ||
-        target.closest(".slider-card") ||
-        target.closest("#mini-map-wrapper")
+  /* حركة مباشرة وسريعة للتصويب بمجرد تحريك الإصبع في أي مكان على الشاشة */
+  bindDirectTouchAim() {
+    const updateFromPointer = (clientX, clientY) => {
+      const w = window.innerWidth || 1;
+      const h = window.innerHeight || 1;
+      const nx = this.clamp(clientX / w, 0.06, 0.94);
+      const ny = this.clamp(clientY / h, 0.12, 0.86);
+
+      this.aimX = nx;
+      this.aimY = ny;
+
+      // ربط موقع الإصبع بزوايا التصويب (yaw / pitch) بدقة واستجابة فورية
+      this.yaw = this.normalizeAngle((nx - 0.5) * 140);
+      this.pitch = this.clamp((0.5 - ny) * 95, -55, 65);
+
+      if (typeof this.onAimMove === "function") {
+        this.onAimMove(clientX, clientY);
+      }
+    };
+
+    window.addEventListener("pointerdown", (e) => {
+      const t = e.target;
+      if (t && (
+        t.closest("#fire-btn") ||
+        t.closest(".weapon-btn") ||
+        t.closest(".slider-card") ||
+        t.closest("#mini-map-wrapper") ||
+        t.closest("#overlay")
       )) {
         return;
       }
-      if (e.touches.length === 1) {
-        this.lastTouchX = e.touches[0].clientX;
-        this.lastTouchY = e.touches[0].clientY;
-      }
+      updateFromPointer(e.clientX, e.clientY);
     }, { passive: true });
 
-    window.addEventListener("touchmove", (e) => {
-      if (this.lastTouchX === null || this.lastTouchY === null || e.touches.length !== 1) return;
-      const dx = e.touches[0].clientX - this.lastTouchX;
-      const dy = e.touches[0].clientY - this.lastTouchY;
-      this.lastTouchX = e.touches[0].clientX;
-      this.lastTouchY = e.touches[0].clientY;
-
-      this.touchYawOffset = this.normalizeAngle(this.touchYawOffset - dx * 0.28);
-      this.touchPitchOffset = this.clamp(this.touchPitchOffset - dy * 0.2, -55, 65);
-
-      if (!this.hasGyro) {
-        this.yaw = this.touchYawOffset;
-        this.pitch = this.touchPitchOffset;
+    window.addEventListener("pointermove", (e) => {
+      if (e.buttons === 0 && e.pointerType === "mouse") return;
+      const t = e.target;
+      if (t && (
+        t.closest("#fire-btn") ||
+        t.closest(".weapon-btn") ||
+        t.closest(".slider-card") ||
+        t.closest("#mini-map-wrapper")
+      )) {
+        return;
       }
-    }, { passive: true });
-
-    window.addEventListener("touchend", () => {
-      this.lastTouchX = null;
-      this.lastTouchY = null;
+      updateFromPointer(e.clientX, e.clientY);
     }, { passive: true });
   }
 

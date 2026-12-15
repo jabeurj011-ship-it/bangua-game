@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Bangua — محاكي الطيران والقتال التكتيكي 3D/AR</title>
+  <title>Bangua — محاكي الطيران والقتال الجوي</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -12,37 +12,73 @@
   <canvas id="game-canvas"></canvas>
   <div id="damage-flash"></div>
 
-  <!-- قمرة القيادة الأمامية للمركبة (قابلة للإظهار/الإخفاء) -->
+  <!-- قمرة القيادة التفصيلية -->
   <div id="cockpit-overlay" class="cockpit-visible">
     <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" class="cockpit-svg">
-      <!-- إطار الزجاج الأمامي لقمرة القيادة -->
-      <path d="M 0,0 L 1000,0 L 1000,1000 L 890,1000 L 840,220 L 660,110 L 340,110 L 160,220 L 110,1000 L 0,1000 Z"
-            fill="rgba(7, 13, 22, 0.88)" stroke="#1e293b" stroke-width="6"/>
-      <line x1="160" y1="220" x2="340" y2="110" stroke="#38bdf8" stroke-width="2" stroke-opacity="0.45"/>
-      <line x1="840" y1="220" x2="660" y2="110" stroke="#38bdf8" stroke-width="2" stroke-opacity="0.45"/>
-      <line x1="340" y1="110" x2="660" y2="110" stroke="#38bdf8" stroke-width="2" stroke-opacity="0.45"/>
-      <!-- لوحة العدادات السفلية الأمامية -->
-      <path d="M 110,1000 L 175,835 L 360,795 L 640,795 L 825,835 L 890,1000 Z"
-            fill="rgba(10, 18, 30, 0.94)" stroke="#39ff88" stroke-width="2" stroke-opacity="0.45"/>
-      <!-- خط الأفق الاصطناعي داخل القمرة -->
-      <line x1="395" y1="845" x2="605" y2="845" stroke="#39ff88" stroke-width="1.5" stroke-dasharray="6,4" stroke-opacity="0.6"/>
+      <defs>
+        <linearGradient id="canopyMetal" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1e293b"/>
+          <stop offset="100%" stop-color="#090d16"/>
+        </linearGradient>
+        <linearGradient id="dashGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#111827"/>
+          <stop offset="100%" stop-color="#05080f"/>
+        </linearGradient>
+      </defs>
+
+      <!-- حواف الزجاج الأمامي والعمودان الجانبيان -->
+      <path d="M 0,0 L 1000,0 L 1000,1000 L 895,1000 L 845,215 L 675,95 L 325,95 L 155,215 L 105,1000 L 0,1000 Z"
+            fill="url(#canopyMetal)" fill-opacity="0.72" stroke="#334155" stroke-width="5"/>
+      <polygon points="155,215 178,225 132,1000 105,1000" fill="#0f172a" stroke="#475569" stroke-width="2"/>
+      <polygon points="845,215 822,225 868,1000 895,1000" fill="#0f172a" stroke="#475569" stroke-width="2"/>
+      <polygon points="325,95 675,95 660,118 340,118" fill="#0f172a" stroke="#475569" stroke-width="2"/>
+
+      <!-- مسامير تثبيت وحساسات القمرة -->
+      <circle cx="165" cy="240" r="4" fill="#64748b"/>
+      <circle cx="835" cy="240" r="4" fill="#64748b"/>
+      <circle cx="350" cy="106" r="3.5" fill="#38bdf8"/>
+      <circle cx="650" cy="106" r="3.5" fill="#38bdf8"/>
+
+      <!-- لوحة العدادات السفلية التفصيلية (MFD + أزرار + مؤشرات) -->
+      <path d="M 105,1000 L 165,805 L 340,765 L 660,765 L 835,805 L 895,1000 Z"
+            fill="url(#dashGrad)" stroke="#39ff88" stroke-width="2" stroke-opacity="0.5"/>
+
+      <!-- شاشة MFD يسار -->
+      <rect x="200" y="810" width="135" height="92" rx="8" fill="#04121d" stroke="#38bdf8" stroke-width="1.5"/>
+      <circle cx="267" cy="856" r="32" fill="none" stroke="rgba(56,189,248,0.35)" stroke-width="1"/>
+      <line x1="235" y1="856" x2="299" y2="856" stroke="rgba(56,189,248,0.25)" stroke-width="1"/>
+      <line x1="267" y1="824" x2="267" y2="888" stroke="rgba(56,189,248,0.25)" stroke-width="1"/>
+
+      <!-- شاشة أفق اصطناعي وبيانات وسط -->
+      <rect x="360" y="792" width="280" height="118" rx="10" fill="#05130d" stroke="#39ff88" stroke-width="1.5"/>
+      <line x1="420" y1="848" x2="480" y2="848" stroke="#39ff88" stroke-width="2"/>
+      <line x1="520" y1="848" x2="580" y2="848" stroke="#39ff88" stroke-width="2"/>
+      <circle cx="500" cy="848" r="5" fill="none" stroke="#fde047" stroke-width="1.8"/>
+      <line x1="440" y1="824" x2="560" y2="824" stroke="rgba(57,255,136,0.35)" stroke-width="1" stroke-dasharray="5,5"/>
+      <line x1="440" y1="872" x2="560" y2="872" stroke="rgba(57,255,136,0.35)" stroke-width="1" stroke-dasharray="5,5"/>
+
+      <!-- شاشة MFD يمين -->
+      <rect x="665" y="810" width="135" height="92" rx="8" fill="#04121d" stroke="#f59e0b" stroke-width="1.5"/>
+      <rect x="682" y="828" width="100" height="10" rx="3" fill="rgba(245,158,11,0.25)"/>
+      <rect x="682" y="846" width="76" height="10" rx="3" fill="rgba(57,255,136,0.3)"/>
+      <rect x="682" y="864" width="88" height="10" rx="3" fill="rgba(56,189,248,0.3)"/>
+
+      <!-- مفاتيح وأضواء تحذير في أسفل القمرة -->
+      <circle cx="380" cy="935" r="6" fill="#22c55e"/>
+      <circle cx="408" cy="935" r="6" fill="#22c55e"/>
+      <circle cx="436" cy="935" r="6" fill="#f59e0b"/>
+      <circle cx="464" cy="935" r="6" fill="#38bdf8"/>
+      <rect x="510" y="927" width="90" height="16" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1"/>
     </svg>
   </div>
 
   <div id="hud">
-    <!-- الشريط العلوي: الدرع + الملاحة + الرادار + السرعة والارتفاع -->
     <div class="hud-top">
       <div class="status-panel">
-        <div class="label-row">
-          <span>الدرع</span>
-          <span id="health-text">100%</span>
-        </div>
+        <div class="label-row"><span>الدرع</span><span id="health-text">100%</span></div>
         <div class="bar-wrap"><div id="health-bar"></div></div>
 
-        <div class="label-row" style="margin-top:5px;">
-          <span>حرارة الرشاش</span>
-          <span id="heat-text">0%</span>
-        </div>
+        <div class="label-row" style="margin-top:5px;"><span>حرارة الرشاش</span><span id="heat-text">0%</span></div>
         <div class="bar-wrap"><div id="heat-bar"></div></div>
 
         <div class="geo-info">
@@ -57,41 +93,44 @@
       </div>
 
       <div class="stats-box">
-        <div class="telemetry-row">السرعة: <strong id="speed-val" class="neon-green">550</strong> كم/س</div>
-        <div class="telemetry-row">الارتفاع: <strong id="alt-val" class="neon-cyan">1200</strong> م</div>
+        <div class="telemetry-row">السرعة: <strong id="speed-val" class="neon-green">600</strong> كم/س</div>
+        <div class="telemetry-row">الارتفاع: <strong id="alt-val" class="neon-cyan">1500</strong> م</div>
         <div class="telemetry-row">الأهداف: <strong id="score-val">0</strong> | موجة: <strong id="wave-val">1</strong></div>
       </div>
     </div>
 
-    <!-- الخريطة الحية المصغرة / القابلة للتكبير -->
+    <!-- خريطة الأقمار الصناعية / الشوارع الحية -->
     <div id="mini-map-wrapper" class="map-mini">
       <div class="map-header">
-        <span>خريطة الموقع والمسار</span>
-        <button id="toggle-map-size" type="button">تكبير</button>
+        <span id="map-title">خريطة الأقمار الصناعية</span>
+        <div class="map-actions">
+          <button id="map-layer-btn" type="button">قمر/طرق</button>
+          <button id="toggle-map-size" type="button">تكبير</button>
+        </div>
       </div>
       <div id="tactical-map"></div>
     </div>
 
-    <!-- مؤشر التصويب المركزي + مقياس الارتفاع الجانبي -->
+    <!-- جهاز التصويب الحساس لحركة الإصبع -->
     <div id="reticle">
-      <div class="reticle-cross"></div>
+      <div class="reticle-ring"></div>
+      <div class="reticle-dot"></div>
     </div>
 
     <div class="alt-ladder" id="alt-ladder">
-      <div class="alt-marker" id="alt-marker">1200m</div>
+      <div class="alt-marker" id="alt-marker">1500m</div>
     </div>
 
-    <!-- لوحة التحكم السفلية -->
     <div class="hud-bottom">
       <div class="controls-left">
         <div class="sliders-grid">
           <div class="slider-card">
-            <label for="throttle-slider">السرعة: <span id="slider-speed-lbl">550</span> كم/س</label>
-            <input id="throttle-slider" type="range" min="0" max="1000" step="10" value="550" />
+            <label for="throttle-slider">السرعة: <span id="slider-speed-lbl">600</span> كم/س</label>
+            <input id="throttle-slider" type="range" min="0" max="1000" step="10" value="600" />
           </div>
           <div class="slider-card">
-            <label for="altitude-slider">الارتفاع: <span id="slider-alt-lbl">1200</span> م</label>
-            <input id="altitude-slider" type="range" min="15" max="12000" step="15" value="1200" />
+            <label for="altitude-slider">الارتفاع: <span id="slider-alt-lbl">1500</span> م</label>
+            <input id="altitude-slider" type="range" min="15" max="12000" step="15" value="1500" />
           </div>
         </div>
 
@@ -99,7 +138,7 @@
           <button id="gun-btn" class="weapon-btn active" type="button">رشاش فولكان 20mm</button>
           <button id="missile-btn" class="weapon-btn" type="button">صاروخ جو-جو (<strong id="missiles-val">6</strong>)</button>
           <button id="cockpit-btn" class="weapon-btn active" type="button">قمرة القيادة: ظاهرة</button>
-          <button id="view-mode-btn" class="weapon-btn" type="button">المشهد: الأرض الحية</button>
+          <button id="view-mode-btn" class="weapon-btn active" type="button">المشهد: خريطة حية</button>
         </div>
       </div>
 
@@ -109,12 +148,12 @@
 
   <div id="overlay">
     <div class="card">
-      <div class="badge">محاكي القتال والملاحة الواقعية // GPS + 3D</div>
-      <h1 id="overlay-title">Bangua — TACTICAL FLIGHT</h1>
+      <div class="badge">مشاهد خرائط حية + طائرات حربية + تصويب لمسي مباشر</div>
+      <h1 id="overlay-title">Bangua — AIR COMBAT & SAT-NAV</h1>
       <p id="overlay-desc" class="desc">
-        تحلّق فوق التضاريس الحية والفضاء بسرعة تصل إلى 1000 كم/س، اهبط حتى 15 متراً فوق الأرض أو ارتفع إلى المدار، وتابع مسارك الحقيقي نحو المغرب على الخريطة.
+        تحلّق فوق صور الأقمار الصناعية والخرائط الحية، حرّك جهاز التصويب مباشرة بإصبعك على الشاشة، واسقط المقاتلات والقاذفات الحربية المتجهة نحو محيطك.
       </p>
-      <button id="start-btn" class="primary-btn" type="button">بدء التحليق والعملية</button>
+      <button id="start-btn" class="primary-btn" type="button">بدء الطيران والقتال</button>
     </div>
   </div>
 
