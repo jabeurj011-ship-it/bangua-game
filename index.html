@@ -1,183 +1,102 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#071321" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <link rel="manifest" href="manifest.webmanifest" />
-  <title>Bangua — محاكي الطيران والقتال الجوي</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="style.css" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#050a12">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Changa:wght@400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="style.css">
+<title>BANGUA // AIR OPERATIONS</title>
 </head>
 <body>
-  <video id="camera-video" autoplay playsinline muted class="hidden"></video>
-  <canvas id="cinematic-canvas" class="hidden" aria-label="مشهد ثلاثي الأبعاد"></canvas>
-  <canvas id="game-canvas"></canvas>
-  <div id="damage-flash"></div>
+<video id="camera-video" autoplay playsinline muted class="hidden"></video>
+<canvas id="cinematic-canvas" aria-label="المشهد السينمائي"></canvas>
+<canvas id="game-canvas"></canvas>
+<div id="damage-flash"></div>
+<div id="cockpit-overlay" class="hidden" aria-hidden="true"></div>
 
-  <!-- قمرة القيادة التفصيلية -->
-  <div id="cockpit-overlay" class="cockpit-visible">
-    <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" class="cockpit-svg">
-      <defs>
-        <linearGradient id="canopyMetal" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#1e293b"/>
-          <stop offset="100%" stop-color="#090d16"/>
-        </linearGradient>
-        <linearGradient id="dashGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#111827"/>
-          <stop offset="100%" stop-color="#05080f"/>
-        </linearGradient>
-      </defs>
+<header class="topbar">
+  <div class="brand"><span class="brand-mark">B</span><div><b>BANGUA</b><small>TACTICAL AIR OPERATIONS</small></div></div>
+  <div class="top-status"><i></i><span>النظام جاهز</span><b>SIM // 01</b></div>
+  <button class="icon-button" id="view-mode-btn" type="button" aria-label="تغيير المشهد">◉</button>
+</header>
 
-      <!-- حواف الزجاج الأمامي والعمودان الجانبيان -->
-      <path d="M 0,0 L 1000,0 L 1000,1000 L 895,1000 L 845,215 L 675,95 L 325,95 L 155,215 L 105,1000 L 0,1000 Z"
-            fill="url(#canopyMetal)" fill-opacity="0.72" stroke="#334155" stroke-width="5"/>
-      <polygon points="155,215 178,225 132,1000 105,1000" fill="#0f172a" stroke="#475569" stroke-width="2"/>
-      <polygon points="845,215 822,225 868,1000 895,1000" fill="#0f172a" stroke="#475569" stroke-width="2"/>
-      <polygon points="325,95 675,95 660,118 340,118" fill="#0f172a" stroke="#475569" stroke-width="2"/>
+<main id="hud">
+  <section class="mission-strip">
+    <div><small>العملية الحالية</small><strong id="mission-name">عملية الصقر الأسود</strong></div>
+    <div class="mission-state"><span class="live-dot"></span> LIVE SIMULATION</div>
+  </section>
 
-      <!-- مسامير تثبيت وحساسات القمرة -->
-      <circle cx="165" cy="240" r="4" fill="#64748b"/>
-      <circle cx="835" cy="240" r="4" fill="#64748b"/>
-      <circle cx="350" cy="106" r="3.5" fill="#38bdf8"/>
-      <circle cx="650" cy="106" r="3.5" fill="#38bdf8"/>
+  <section class="telemetry">
+    <article class="metric"><small>السرعة الجوية</small><strong><span id="speed-val">600</span><em>كم/س</em></strong><div class="meter"><i style="width:60%"></i></div></article>
+    <article class="metric"><small>الارتفاع</small><strong><span id="alt-val">1500</span><em>م</em></strong><div class="meter cyan"><i style="width:25%"></i></div></article>
+    <article class="metric"><small>الأهداف المؤكدة</small><strong><span id="score-val">0</span><em> / موجة <span id="wave-val">1</span></em></strong><div class="meter gold"><i style="width:8%"></i></div></article>
+  </section>
 
-      <!-- لوحة العدادات السفلية التفصيلية (MFD + أزرار + مؤشرات) -->
-      <path d="M 105,1000 L 165,805 L 340,765 L 660,765 L 835,805 L 895,1000 Z"
-            fill="url(#dashGrad)" stroke="#39ff88" stroke-width="2" stroke-opacity="0.5"/>
+  <section class="combat-status">
+    <div class="status-line"><span>سلامة الطائرة</span><b id="health-text">100%</b></div>
+    <div class="status-track"><i id="health-bar"></i></div>
+    <div class="status-line heat-line"><span>حرارة المدفع</span><b id="heat-text">0%</b></div>
+    <div class="status-track heat-track"><i id="heat-bar"></i></div>
+    <div class="geo-info"><span>الموقع / GPS</span><strong id="gps-coords">بانتظار الإشارة</strong><span class="geo-extra"><b id="morocco-dist">-- كم</b> · <b id="morocco-eta">--:--</b></span></div>
+  </section>
 
-      <!-- شاشة MFD يسار -->
-      <rect x="200" y="810" width="135" height="92" rx="8" fill="#04121d" stroke="#38bdf8" stroke-width="1.5"/>
-      <circle cx="267" cy="856" r="32" fill="none" stroke="rgba(56,189,248,0.35)" stroke-width="1"/>
-      <line x1="235" y1="856" x2="299" y2="856" stroke="rgba(56,189,248,0.25)" stroke-width="1"/>
-      <line x1="267" y1="824" x2="267" y2="888" stroke="rgba(56,189,248,0.25)" stroke-width="1"/>
+  <section id="radar-box" class="radar-panel"><div class="radar-heading"><span>رادار محيطي</span><b>360°</b></div><canvas id="radar-canvas" width="180" height="180"></canvas><small>SCANNING</small></section>
 
-      <!-- شاشة أفق اصطناعي وبيانات وسط -->
-      <rect x="360" y="792" width="280" height="118" rx="10" fill="#05130d" stroke="#39ff88" stroke-width="1.5"/>
-      <line x1="420" y1="848" x2="480" y2="848" stroke="#39ff88" stroke-width="2"/>
-      <line x1="520" y1="848" x2="580" y2="848" stroke="#39ff88" stroke-width="2"/>
-      <circle cx="500" cy="848" r="5" fill="none" stroke="#fde047" stroke-width="1.8"/>
-      <line x1="440" y1="824" x2="560" y2="824" stroke="rgba(57,255,136,0.35)" stroke-width="1" stroke-dasharray="5,5"/>
-      <line x1="440" y1="872" x2="560" y2="872" stroke="rgba(57,255,136,0.35)" stroke-width="1" stroke-dasharray="5,5"/>
+  <section id="mini-map-wrapper" class="map-panel map-mini">
+    <div class="map-header"><span id="map-title">خريطة المهمة</span><div class="map-actions"><button id="map-layer-btn" type="button">طبقات</button><button id="toggle-map-size" type="button">توسيع</button></div></div>
+    <div id="tactical-map"></div>
+  </section>
 
-      <!-- شاشة MFD يمين -->
-      <rect x="665" y="810" width="135" height="92" rx="8" fill="#04121d" stroke="#f59e0b" stroke-width="1.5"/>
-      <rect x="682" y="828" width="100" height="10" rx="3" fill="rgba(245,158,11,0.25)"/>
-      <rect x="682" y="846" width="76" height="10" rx="3" fill="rgba(57,255,136,0.3)"/>
-      <rect x="682" y="864" width="88" height="10" rx="3" fill="rgba(56,189,248,0.3)"/>
+  <div id="reticle"><div class="reticle-ring"></div><div class="reticle-dot"></div></div>
+  <div class="alt-ladder"><span>ALT</span><b id="alt-marker">1500m</b></div>
 
-      <!-- مفاتيح وأضواء تحذير في أسفل القمرة -->
-      <circle cx="380" cy="935" r="6" fill="#22c55e"/>
-      <circle cx="408" cy="935" r="6" fill="#22c55e"/>
-      <circle cx="436" cy="935" r="6" fill="#f59e0b"/>
-      <circle cx="464" cy="935" r="6" fill="#38bdf8"/>
-      <rect x="510" y="927" width="90" height="16" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1"/>
-    </svg>
+  <section class="flight-controls">
+    <div class="control-head"><span>إعدادات الطيران</span><small>FLIGHT CONTROL</small></div>
+    <label class="slider-control"><span>الدفع <b><span id="slider-speed-lbl">600</span> كم/س</b></span><input id="throttle-slider" type="range" min="0" max="1000" step="10" value="600"></label>
+    <label class="slider-control"><span>الارتفاع <b><span id="slider-alt-lbl">1500</span> م</b></span><input id="altitude-slider" type="range" min="15" max="12000" step="15" value="1500"></label>
+    <div class="weapon-select">
+      <button id="gun-btn" class="weapon-btn active" type="button"><b>20</b><span>مدفع فولكان</span></button>
+      <button id="missile-btn" class="weapon-btn" type="button"><b>06</b><span>صواريخ جو-جو</span><strong id="missiles-val" class="hidden">6</strong></button>
+    </div>
+    <div class="view-options">
+      <button id="cockpit-btn" class="weapon-btn" type="button">إظهار القمرة</button>
+      <button id="view-mode-label" class="weapon-btn" type="button">المشهد السينمائي</button>
+    </div>
+  </section>
+
+  <button id="fire-btn" class="fire-control" type="button"><span>إطلاق</span><small>FIRE</small></button>
+</main>
+
+<section id="overlay" class="launch-screen">
+  <div class="launch-backdrop"></div>
+  <div class="launch-content">
+    <div class="launch-brand"><span class="brand-mark large">B</span><span>TACTICAL FLIGHT SIMULATOR</span></div>
+    <div class="launch-kicker">CLASSIFIED // AIR COMMAND</div>
+    <h1 id="overlay-title">سماء المعركة<br><span>تنتظرك.</span></h1>
+    <p id="overlay-desc">قد طائرتك. نفّذ المهمة. سيطر على الأجواء.</p>
+    <div class="launch-divider"></div>
+    <label class="launch-label" for="world-mode">نمط العمليات</label>
+    <select id="world-mode" class="launch-select"><option value="campaign">الحملة السينمائية</option><option value="gps">التحليق بموقعي GPS</option><option value="mission">مهمة في مدينة</option></select>
+    <div id="campaign-mission-field" class="launch-field">
+      <label class="launch-label" for="campaign-mission">اختر العملية</label>
+      <select id="campaign-mission" class="launch-select"><option value="training-sortie">01 — الطلعة التدريبية</option><option value="rescue-escort">02 — مرافقة الإنقاذ</option><option value="recon-flight">03 — الاستطلاع الجوي</option></select>
+      <p id="campaign-progress" class="campaign-progress">تقدم الحملة: 0 / 3</p>
+    </div>
+    <label class="launch-label" for="mission-city">منطقة العمليات</label>
+    <select id="mission-city" class="launch-select">
+      <option value="33.8815,10.0982,Gabes">قابس — تونس</option><option value="36.8065,10.1815,Tunis">تونس العاصمة</option><option value="34.7406,10.7603,Sfax">صفاقس</option><option value="33.8869,10.0982,Djerba">جربة</option><option value="33.5731,-7.5898,Casablanca">الدار البيضاء</option><option value="48.8566,2.3522,Paris">باريس</option><option value="41.9028,12.4964,Rome">روما</option><option value="41.0082,28.9784,Istanbul">إسطنبول</option><option value="40.7128,-74.0060,New York">نيويورك</option><option value="35.6762,139.6503,Tokyo">طوكيو</option>
+    </select>
+    <button id="start-btn" class="launch-button" type="button"><span>بدء المهمة</span><b>←</b></button>
+    <button id="skip-cinematic-btn" class="skip-cinematic-btn hidden" type="button">تخطي المشهد</button>
+    <div class="launch-foot"><span> BANGUA SYSTEMS</span><span>v2.0 // MOBILE</span></div>
   </div>
-
-  <div id="hud">
-    <div class="hud-top">
-      <div class="status-panel">
-        <div class="label-row"><span>الدرع</span><span id="health-text">100%</span></div>
-        <div class="bar-wrap"><div id="health-bar"></div></div>
-
-        <div class="label-row" style="margin-top:5px;"><span>حرارة الرشاش</span><span id="heat-text">0%</span></div>
-        <div class="bar-wrap"><div id="heat-bar"></div></div>
-
-        <div class="geo-info">
-          <div>المغرب: <strong id="morocco-dist">-- كم</strong> | <strong id="morocco-eta">--:--</strong></div>
-          <div id="gps-coords" class="coords-text">GPS: جارٍ التحديد...</div>
-        </div>
-      </div>
-
-      <div id="radar-box">
-        <canvas id="radar-canvas" width="112" height="112"></canvas>
-        <div class="radar-tag">RADAR 360°</div>
-      </div>
-
-      <div class="stats-box">
-        <div class="telemetry-row">السرعة: <strong id="speed-val" class="neon-green">600</strong> كم/س</div>
-        <div class="telemetry-row">الارتفاع: <strong id="alt-val" class="neon-cyan">1500</strong> م</div>
-        <div class="telemetry-row">الأهداف: <strong id="score-val">0</strong> | موجة: <strong id="wave-val">1</strong></div>
-      </div>
-    </div>
-
-    <!-- خريطة الأقمار الصناعية / الشوارع الحية -->
-    <div id="mini-map-wrapper" class="map-mini">
-      <div class="map-header">
-        <span id="map-title">خريطة الأقمار الصناعية</span>
-        <div class="map-actions">
-          <button id="map-layer-btn" type="button">قمر/طرق</button>
-          <button id="toggle-map-size" type="button">تكبير</button>
-        </div>
-      </div>
-      <div id="tactical-map"></div>
-    </div>
-
-    <!-- جهاز التصويب الحساس لحركة الإصبع -->
-    <div id="reticle">
-      <div class="reticle-ring"></div>
-      <div class="reticle-dot"></div>
-    </div>
-
-    <div class="alt-ladder" id="alt-ladder">
-      <div class="alt-marker" id="alt-marker">1500m</div>
-    </div>
-
-    <div class="hud-bottom">
-      <div class="controls-left">
-        <div class="sliders-grid">
-          <div class="slider-card">
-            <label for="throttle-slider">السرعة: <span id="slider-speed-lbl">600</span> كم/س</label>
-            <input id="throttle-slider" type="range" min="0" max="1000" step="10" value="600" />
-          </div>
-          <div class="slider-card">
-            <label for="altitude-slider">الارتفاع: <span id="slider-alt-lbl">1500</span> م</label>
-            <input id="altitude-slider" type="range" min="15" max="12000" step="15" value="1500" />
-          </div>
-        </div>
-
-        <div class="weapons-panel">
-          <button id="gun-btn" class="weapon-btn active" type="button">رشاش فولكان 20mm</button>
-          <button id="missile-btn" class="weapon-btn" type="button">صاروخ جو-جو (<strong id="missiles-val">6</strong>)</button>
-          <button id="cockpit-btn" class="weapon-btn active" type="button">قمرة القيادة: ظاهرة</button>
-          <button id="view-mode-btn" class="weapon-btn active" type="button">المشهد: خريطة حية</button>
-        </div>
-      </div>
-
-      <button id="fire-btn" type="button">إطلاق</button>
-    </div>
-  </div>
-
-  <div id="overlay">
-    <div class="card">
-      <div class="badge">BANGUA • CINEMATIC AIR OPS</div>
-      <h1 id="overlay-title">Bangua — AIR COMBAT & SAT-NAV</h1>
-      <p id="overlay-desc" class="desc">
-        عالم جوي سينمائي ثلاثي الأبعاد، مواقع حقيقية عبر GPS، ومهام خيالية في مدن من العالم. اختر طريقة اللعب ثم ابدأ المهمة.
-      </p>
-      <label class="launch-label" for="world-mode">نمط العالم</label>
-      <select id="world-mode" class="launch-select"><option value="campaign">الحملة السينمائية — دون GPS</option><option value="gps">الطيران بموقعي الحقيقي GPS</option><option value="mission">مهمة في مدينة حقيقية</option></select>
-      <div id="campaign-mission-field" class="launch-field">
-        <label class="launch-label" for="campaign-mission">اختر المهمة</label>
-        <select id="campaign-mission" class="launch-select">
-          <option value="training-sortie">01 — الطلعة التدريبية</option>
-          <option value="rescue-escort">02 — مرافقة الإنقاذ</option>
-          <option value="recon-flight">03 — الاستطلاع الجوي</option>
-        </select>
-        <p id="campaign-progress" class="campaign-progress">تقدّم الحملة: 0 / 3 مهمات</p>
-      </div>
-      <label class="launch-label" for="mission-city">موقع المهمة</label>
-      <select id="mission-city" class="launch-select">
-        <option value="33.8815,10.0982,Gabès">قابس — تونس</option><option value="36.8065,10.1815,Tunis">تونس العاصمة</option><option value="34.7406,10.7603,Sfax">صفاقس — تونس</option><option value="33.8869,10.0982,Djerba">جربة — تونس</option><option value="33.5731,-7.5898,Casablanca">الدار البيضاء — المغرب</option><option value="48.8566,2.3522,Paris">باريس — فرنسا</option><option value="41.9028,12.4964,Rome">روما — إيطاليا</option><option value="41.0082,28.9784,Istanbul">إسطنبول — تركيا</option><option value="40.7128,-74.0060,New York">نيويورك — الولايات المتحدة</option><option value="35.6762,139.6503,Tokyo">طوكيو — اليابان</option>
-      </select>
-      <button id="start-btn" class="primary-btn" type="button">بدء الطلعة التدريبية</button>
-      <button id="skip-cinematic-btn" class="skip-cinematic-btn hidden" type="button">تخطي المشهد</button>
-    </div>
-  </div>
-
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script type="module" src="main.js"></script>
+</section>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script type="module" src="main.js"></script>
 </body>
 </html>

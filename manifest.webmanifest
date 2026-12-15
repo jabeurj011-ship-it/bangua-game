@@ -1,14 +1,14 @@
 {
-  "name": "Bangua — Cinematic Air Operations",
+  "name": "Bangua — Tactical Air Operations",
   "short_name": "Bangua",
-  "description": "لعبة طيران هجينة للهواتف: حملة خيالية، تحكم باللمس، ومشاهد ثلاثية الأبعاد اختيارية.",
+  "description": "محاكي طيران قتالي خيالي بواجهة سينمائية وتجربة مصممة للهواتف.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "landscape",
-  "background_color": "#071321",
-  "theme_color": "#071321",
+  "orientation": "any",
+  "background_color": "#050a12",
+  "theme_color": "#050a12",
   "icons": [{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
 }
