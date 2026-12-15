@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Bangua — ملاحة الفضاء والرادار</title>
+  <title>Bangua — محاكي الطيران والقتال التكتيكي 3D/AR</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -11,15 +12,42 @@
   <canvas id="game-canvas"></canvas>
   <div id="damage-flash"></div>
 
+  <!-- قمرة القيادة الأمامية للمركبة (قابلة للإظهار/الإخفاء) -->
+  <div id="cockpit-overlay" class="cockpit-visible">
+    <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" class="cockpit-svg">
+      <!-- إطار الزجاج الأمامي لقمرة القيادة -->
+      <path d="M 0,0 L 1000,0 L 1000,1000 L 890,1000 L 840,220 L 660,110 L 340,110 L 160,220 L 110,1000 L 0,1000 Z"
+            fill="rgba(7, 13, 22, 0.88)" stroke="#1e293b" stroke-width="6"/>
+      <line x1="160" y1="220" x2="340" y2="110" stroke="#38bdf8" stroke-width="2" stroke-opacity="0.45"/>
+      <line x1="840" y1="220" x2="660" y2="110" stroke="#38bdf8" stroke-width="2" stroke-opacity="0.45"/>
+      <line x1="340" y1="110" x2="660" y2="110" stroke="#38bdf8" stroke-width="2" stroke-opacity="0.45"/>
+      <!-- لوحة العدادات السفلية الأمامية -->
+      <path d="M 110,1000 L 175,835 L 360,795 L 640,795 L 825,835 L 890,1000 Z"
+            fill="rgba(10, 18, 30, 0.94)" stroke="#39ff88" stroke-width="2" stroke-opacity="0.45"/>
+      <!-- خط الأفق الاصطناعي داخل القمرة -->
+      <line x1="395" y1="845" x2="605" y2="845" stroke="#39ff88" stroke-width="1.5" stroke-dasharray="6,4" stroke-opacity="0.6"/>
+    </svg>
+  </div>
+
   <div id="hud">
+    <!-- الشريط العلوي: الدرع + الملاحة + الرادار + السرعة والارتفاع -->
     <div class="hud-top">
       <div class="status-panel">
-        <div class="label-row"><span>الدرع</span><span id="health-text">100%</span></div>
+        <div class="label-row">
+          <span>الدرع</span>
+          <span id="health-text">100%</span>
+        </div>
         <div class="bar-wrap"><div id="health-bar"></div></div>
+
+        <div class="label-row" style="margin-top:5px;">
+          <span>حرارة الرشاش</span>
+          <span id="heat-text">0%</span>
+        </div>
+        <div class="bar-wrap"><div id="heat-bar"></div></div>
+
         <div class="geo-info">
-          <div>المغرب: <strong id="morocco-dist">-- كم</strong></div>
-          <div>الوصول: <strong id="morocco-eta">--:--</strong></div>
-          <div id="gps-coords" class="coords-text">GPS: بانتظار الموقع...</div>
+          <div>المغرب: <strong id="morocco-dist">-- كم</strong> | <strong id="morocco-eta">--:--</strong></div>
+          <div id="gps-coords" class="coords-text">GPS: جارٍ التحديد...</div>
         </div>
       </div>
 
@@ -29,23 +57,49 @@
       </div>
 
       <div class="stats-box">
-        <div class="speed-box">السرعة: <strong id="speed-val">400</strong> كم/س</div>
-        <div>الأهداف: <strong id="score-val">0</strong> | موجة: <strong id="wave-val">1</strong></div>
+        <div class="telemetry-row">السرعة: <strong id="speed-val" class="neon-green">550</strong> كم/س</div>
+        <div class="telemetry-row">الارتفاع: <strong id="alt-val" class="neon-cyan">1200</strong> م</div>
+        <div class="telemetry-row">الأهداف: <strong id="score-val">0</strong> | موجة: <strong id="wave-val">1</strong></div>
       </div>
     </div>
 
-    <div id="reticle"></div>
+    <!-- الخريطة الحية المصغرة / القابلة للتكبير -->
+    <div id="mini-map-wrapper" class="map-mini">
+      <div class="map-header">
+        <span>خريطة الموقع والمسار</span>
+        <button id="toggle-map-size" type="button">تكبير</button>
+      </div>
+      <div id="tactical-map"></div>
+    </div>
 
+    <!-- مؤشر التصويب المركزي + مقياس الارتفاع الجانبي -->
+    <div id="reticle">
+      <div class="reticle-cross"></div>
+    </div>
+
+    <div class="alt-ladder" id="alt-ladder">
+      <div class="alt-marker" id="alt-marker">1200m</div>
+    </div>
+
+    <!-- لوحة التحكم السفلية -->
     <div class="hud-bottom">
       <div class="controls-left">
-        <div class="throttle-box">
-          <label for="throttle-slider">متحكم السرعة (0–1000 كم/س)</label>
-          <input id="throttle-slider" type="range" min="0" max="1000" step="10" value="400" />
+        <div class="sliders-grid">
+          <div class="slider-card">
+            <label for="throttle-slider">السرعة: <span id="slider-speed-lbl">550</span> كم/س</label>
+            <input id="throttle-slider" type="range" min="0" max="1000" step="10" value="550" />
+          </div>
+          <div class="slider-card">
+            <label for="altitude-slider">الارتفاع: <span id="slider-alt-lbl">1200</span> م</label>
+            <input id="altitude-slider" type="range" min="15" max="12000" step="15" value="1200" />
+          </div>
         </div>
+
         <div class="weapons-panel">
-          <button id="gun-btn" class="weapon-btn active" type="button">رشاش فولكان</button>
-          <button id="missile-btn" class="weapon-btn" type="button">صاروخ (<strong id="missiles-val">5</strong>)</button>
-          <button id="bg-mode-btn" class="weapon-btn" type="button">الوضع: الفضاء</button>
+          <button id="gun-btn" class="weapon-btn active" type="button">رشاش فولكان 20mm</button>
+          <button id="missile-btn" class="weapon-btn" type="button">صاروخ جو-جو (<strong id="missiles-val">6</strong>)</button>
+          <button id="cockpit-btn" class="weapon-btn active" type="button">قمرة القيادة: ظاهرة</button>
+          <button id="view-mode-btn" class="weapon-btn" type="button">المشهد: الأرض الحية</button>
         </div>
       </div>
 
@@ -55,13 +109,16 @@
 
   <div id="overlay">
     <div class="card">
-      <div class="badge">ملاحة GPS + مسار الطائرة في الفضاء</div>
-      <h1 id="overlay-title">Bangua — ORBIT & NAV</h1>
-      <p id="overlay-desc" class="desc">تحكم بسرعة الطائرة حتى 1000 كم/س، تتبع مسارها في الفضاء، واحسب زمن الوصول للمغرب عبر إحداثيات الخريطة.</p>
-      <button id="start-btn" class="primary-btn" type="button">بدء العملية العسكرية</button>
+      <div class="badge">محاكي القتال والملاحة الواقعية // GPS + 3D</div>
+      <h1 id="overlay-title">Bangua — TACTICAL FLIGHT</h1>
+      <p id="overlay-desc" class="desc">
+        تحلّق فوق التضاريس الحية والفضاء بسرعة تصل إلى 1000 كم/س، اهبط حتى 15 متراً فوق الأرض أو ارتفع إلى المدار، وتابع مسارك الحقيقي نحو المغرب على الخريطة.
+      </p>
+      <button id="start-btn" class="primary-btn" type="button">بدء التحليق والعملية</button>
     </div>
   </div>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script type="module" src="main.js"></script>
 </body>
 </html>

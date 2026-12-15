@@ -22,9 +22,7 @@ export class SensorManager {
     ) {
       try {
         const res = await DeviceOrientationEvent.requestPermission();
-        if (res === "granted") {
-          this.hasGyro = true;
-        }
+        if (res === "granted") this.hasGyro = true;
       } catch (_) {}
     } else if ("DeviceOrientationEvent" in window) {
       this.hasGyro = true;
@@ -45,7 +43,12 @@ export class SensorManager {
   bindTouchFallback() {
     window.addEventListener("touchstart", (e) => {
       const target = e.target;
-      if (target && (target.closest("#fire-btn") || target.closest(".weapon-btn") || target.closest(".throttle-box"))) {
+      if (target && (
+        target.closest("#fire-btn") ||
+        target.closest(".weapon-btn") ||
+        target.closest(".slider-card") ||
+        target.closest("#mini-map-wrapper")
+      )) {
         return;
       }
       if (e.touches.length === 1) {
@@ -55,9 +58,7 @@ export class SensorManager {
     }, { passive: true });
 
     window.addEventListener("touchmove", (e) => {
-      if (this.lastTouchX === null || this.lastTouchY === null || e.touches.length !== 1) {
-        return;
-      }
+      if (this.lastTouchX === null || this.lastTouchY === null || e.touches.length !== 1) return;
       const dx = e.touches[0].clientX - this.lastTouchX;
       const dy = e.touches[0].clientY - this.lastTouchY;
       this.lastTouchX = e.touches[0].clientX;
@@ -78,11 +79,6 @@ export class SensorManager {
     }, { passive: true });
   }
 
-  normalizeAngle(deg) {
-    return ((deg % 360) + 360) % 360;
-  }
-
-  clamp(val, min, max) {
-    return Math.max(min, Math.min(max, val));
-  }
+  normalizeAngle(deg) { return ((deg % 360) + 360) % 360; }
+  clamp(val, min, max) { return Math.max(min, Math.min(max, val)); }
 }
