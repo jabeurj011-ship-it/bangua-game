@@ -1,0 +1,29 @@
+name: Validate Bangua
+on:
+  push:
+    branches:
+      - main
+      - feature/mobile-hybrid-foundation
+  pull_request:
+    branches:
+      - main
+jobs:
+  syntax-and-manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check JavaScript module syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in main.js mission-manager.js progress-store.js cinematic-director.js mobile-performance.js sensors.js geo-nav.js audio.js cinematic-scene.js; do
+            echo "Checking $file"
+            node --check --input-type=module < "$file"
+          done
+      - name: Validate web app manifest
+        run: python -m json.tool manifest.webmanifest > /dev/null
