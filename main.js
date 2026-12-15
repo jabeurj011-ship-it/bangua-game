@@ -855,6 +855,7 @@ startBtn?.addEventListener("click", async () => {
     try {
       const { CinematicScene } = await import("./cinematic-scene.js");
       cinematicScene = new CinematicScene(cinematicCanvas);
+      cinematicScene.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, mobileProfile.pixelRatioCap));
     } catch (err) {
       console.warn("3D scene unavailable; using 2D fallback", err);
       viewMode = "map";
