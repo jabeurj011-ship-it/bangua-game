@@ -3,100 +3,69 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>DRONE STRIKE 360° | الدفاع الجوي التكتيكي</title>
-  <link rel="stylesheet" href="css/style.css" />
+  <title>Bangua — الدفاع الجوي التكتيكي 360°</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- خلفية الكاميرا الحية -->
-  <video id="cameraFeed" autoplay playsinline muted></video>
+  <video id="camera-video" autoplay playsinline muted></video>
+  <canvas id="game-canvas"></canvas>
+  <div id="damage-flash"></div>
 
-  <!-- ساحة المعركة ثنائية الأبعاد المتزامنة مع الجيروسكوب -->
-  <canvas id="gameCanvas"></canvas>
-
-  <!-- واجهة المستخدم العسكرية HUD -->
-  <div id="hud" class="hidden">
+  <div id="hud">
     <div class="hud-top">
-      <div class="stat-box">
-        <span class="label">الدرع</span>
-        <div class="health-bar"><div id="healthFill"></div></div>
-        <span id="healthText">100%</span>
+      <div class="status-panel">
+        <div class="label-row">
+          <span>الدرع</span>
+          <span id="health-text">100%</span>
+        </div>
+        <div class="bar-wrap">
+          <div id="health-bar"></div>
+        </div>
       </div>
 
-      <div class="radar-container">
-        <canvas id="radarCanvas" width="110" height="110"></canvas>
-        <span class="radar-tag">RADAR 360°</span>
+      <div id="radar-box">
+        <canvas id="radar-canvas" width="112" height="112"></canvas>
+        <div class="radar-tag">RADAR 360°</div>
       </div>
 
-      <div class="stat-box align-left">
-        <span class="label">الأهداف المدمرة</span>
-        <span id="scoreText" class="big-num">0</span>
-        <span id="waveText" class="sub-label">الموجة: 1</span>
+      <div class="stats-box">
+        <div>الأهداف المدمرة: <strong id="score-val">0</strong></div>
+        <div>الموجة: <strong id="wave-val">1</strong></div>
       </div>
     </div>
 
-    <!-- علامة التصويب المركزية -->
-    <div id="crosshair">
-      <div class="ring"></div>
-      <div class="dot"></div>
-      <div class="line top"></div>
-      <div class="line bottom"></div>
-      <div class="line left"></div>
-      <div class="line right"></div>
-    </div>
+    <div id="reticle"></div>
 
-    <!-- مؤشر التوجيه للأهداف خارج الشاشة -->
-    <div id="targetHint">حرك الهاتف في الأرجاء والأعلى لرصد الطائرات</div>
-
-    <!-- أدوات التحكم السفلية -->
     <div class="hud-bottom">
-      <div class="weapon-selector">
-        <button class="weapon-btn active" data-weapon="vulcan" id="btnVulcan">
-          <span class="w-name">رشاش فولكان</span>
-          <span class="w-ammo">ذخيرة لا نهائية</span>
+      <div class="weapons-panel">
+        <button id="gun-btn" class="weapon-btn active" type="button">
+          رشاش فولكان (ذخيرة لا نهائية)
         </button>
-        <button class="weapon-btn" data-weapon="missile" id="btnMissile">
-          <span class="w-name">صاروخ موجه</span>
-          <span class="w-ammo" id="missileCount">الصواريخ: 5</span>
+        <button id="missile-btn" class="weapon-btn" type="button">
+          صاروخ موجه | الصواريخ: <strong id="missiles-val">5</strong>
         </button>
       </div>
 
-      <button id="fireBtn" aria-label="إطلاق النار">
-        <span>إطلاق</span>
-      </button>
+      <button id="fire-btn" type="button">إطلاق</button>
     </div>
   </div>
 
-  <!-- شاشة البداية وطلب الصلاحيات -->
-  <div id="startScreen" class="overlay">
-    <div class="panel">
+  <div id="overlay">
+    <div class="card">
       <div class="badge">نظام الدفاع الجوي الميداني // مجاني 100%</div>
-      <h1>DRONE STRIKE 360°</h1>
-      <p class="desc">
+      <h1 id="overlay-title">Bangua — DRONE STRIKE 360°</h1>
+      <p id="overlay-desc" class="desc">
         حوّل غرفتك إلى منطقة اشتباك جوي. وجّه هاتفك حولك وفي الأعلى لرصد الطائرات المسيّرة المعادية وإسقاطها قبل اختراق محيطك.
       </p>
-      <ul class="instructions">
-        <li>📡 يتطلب تفعيل <strong>الكاميرا</strong> و<strong>حساسات الحركة</strong>.</li>
-        <li>🔄 التفت يميناً ويساراً وارفع الهاتف للأعلى لمتابعة الرادار.</li>
-        <li>🚀 استخدم الرشاش السريع أو الصواريخ الحرارية.</li>
-      </ul>
-      <button id="startBtn" class="primary-btn">بدء العملية العسكرية</button>
-      <p id="statusMsg" class="status-msg"></p>
-    </div>
-  </div>
-
-  <!-- شاشة نهاية المعركة -->
-  <div id="gameOverScreen" class="overlay hidden">
-    <div class="panel danger">
-      <div class="badge">تقرير الاشتباك</div>
-      <h2>تم اختراق الدفاعات!</h2>
-      <div class="final-stats">
-        <div>الأهداف المدمرة: <strong id="finalScore">0</strong></div>
-        <div>الموجة التي وصلت إليها: <strong id="finalWave">1</strong></div>
+      <div class="tips">
+        • يتطلب تفعيل الكاميرا وحساسات الحركة.<br />
+        • يمكنك أيضاً سحب الشاشة بإصبعك لتوجيه التصويب.<br />
+        • الرشاش سريع ومستمر، والصاروخ الموجه يضرب الهدف المقفول عليه.
       </div>
-      <button id="restartBtn" class="primary-btn">إعادة الانتشار</button>
+      <button id="start-btn" class="primary-btn" type="button">بدء العملية العسكرية</button>
     </div>
   </div>
 
-  <script type="module" src="js/main.js"></script>
+  <script type="module" src="main.js"></script>
 </body>
 </html>

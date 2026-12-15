@@ -1,76 +1,82 @@
-// مولد مؤثرات صوتية عسكرية مجاني بالكامل عبر Web Audio API (بدون ملفات خارجية)
-class SoundFX {
+class SoundEffects {
   constructor() {
     this.ctx = null;
   }
 
-  init() {
+  ensureContext() {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      this.ctx = new AudioCtx();
+      if (AudioCtx) {
+        this.ctx = new AudioCtx();
+      }
     }
-    if (this.ctx.state === 'suspended') {
-      this.ctx.resume();
+    if (this.ctx && this.ctx.state === "suspended") {
+      this.ctx.resume().catch(() => {});
     }
   }
 
-  playVulcan() {
+  playGunshot() {
+    this.ensureContext();
     if (!this.ctx) return;
+
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
-    osc.type = 'sawtooth';
+    osc.type = "sawtooth";
     osc.frequency.setValueAtTime(190, now);
-    osc.frequency.exponentialRampToValueAtTime(45, now + 0.09);
+    osc.frequency.exponentialRampToValueAtTime(48, now + 0.08);
 
-    gain.gain.setValueAtTime(0.28, now);
-    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
 
     osc.connect(gain);
     gain.connect(this.ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.09);
+    osc.stop(now + 0.08);
   }
 
-  playMissile() {
+  playMissileLaunch() {
+    this.ensureContext();
     if (!this.ctx) return;
+
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(320, now);
-    osc.frequency.exponentialRampToValueAtTime(90, now + 0.35);
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(260, now);
+    osc.frequency.exponentialRampToValueAtTime(760, now + 0.24);
 
-    gain.gain.setValueAtTime(0.35, now);
-    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
 
     osc.connect(gain);
     gain.connect(this.ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.35);
+    osc.stop(now + 0.25);
   }
 
   playExplosion() {
+    this.ensureContext();
     if (!this.ctx) return;
+
     const now = this.ctx.currentTime;
-    const bufferSize = this.ctx.sampleRate * 0.4;
+    const bufferSize = this.ctx.sampleRate * 0.28;
     const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < bufferSize; i++) {
-      data[i] = Math.random() * 2 - 1;
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
     }
 
     const noise = this.ctx.createBufferSource();
     noise.buffer = buffer;
 
     const filter = this.ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(450, now);
-    filter.frequency.linearRampToValueAtTime(60, now + 0.4);
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(420, now);
 
     const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(0.45, now);
-    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+    gain.gain.setValueAtTime(0.32, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
 
     noise.connect(filter);
     filter.connect(gain);
@@ -78,23 +84,25 @@ class SoundFX {
     noise.start(now);
   }
 
-  playDamage() {
+  playHitAlert() {
+    this.ensureContext();
     if (!this.ctx) return;
+
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(110, now);
-    osc.frequency.setValueAtTime(75, now + 0.1);
+    osc.type = "square";
+    osc.frequency.setValueAtTime(130, now);
+    osc.frequency.linearRampToValueAtTime(75, now + 0.16);
 
-    gain.gain.setValueAtTime(0.3, now);
-    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+    gain.gain.setValueAtTime(0.16, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
 
     osc.connect(gain);
     gain.connect(this.ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.22);
+    osc.stop(now + 0.17);
   }
 }
 
-export const sfx = new SoundFX();
+export const sfx = new SoundEffects();

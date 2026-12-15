@@ -1,69 +1,92 @@
-// إدارة الكاميرا وحساسات الاتجاه (الجيروسكوب والبوصلة) مع وضع بديل باللمس عند الاختبار على الحاسوب
 export class SensorManager {
   constructor() {
-    this.yaw = 0;   // الاتجاه الأفقي 0 - 360 درجة
-    this.pitch = 0; // زاوية الارتفاع (-90 للأسفل إلى +90 للأعلى)
+    this.yaw = 0;       // الاتجاه الأفقي 0..360 درجة
+    this.pitch = 0;     // الميل الرأسي للأعلى/للأسفل بالدرجات
     this.hasGyro = false;
-    this.touchStartX = 0;
-    this.touchStartY = 0;
+    this.lastTouchX = null;
+    this.lastTouchY = null;
+    this.touchYawOffset = 0;
+    this.touchPitchOffset = 0;
   }
 
-  async startCamera(videoEl) {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      throw new Error("المتصفح لا يدعم تشغيل الكاميرا.");
-    }
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { exact: "environment" } },
-      audio: false
-    }).catch(() =>
-      navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false })
-    );
-    videoEl.srcObject = stream;
-    await videoEl.play();
+  async init() {
+    await this.requestOrientationPermission();
+    this.bindDeviceOrientation();
+    this.bindTouchFallback();
   }
 
-  async initOrientation() {
-    // طلب الإذن لأجهزة iOS 13+
-    if (typeof DeviceOrientationEvent !== 'undefined' &&
-        typeof DeviceOrientationEvent.requestPermission === 'function') {
-      const response = await DeviceOrientationEvent.requestPermission();
-      if (response !== 'granted') {
-        throw new Error("تم رفض إذن حساسات الحركة.");
+  async requestOrientationPermission() {
+    if (
+      typeof DeviceOrientationEvent !== "undefined" &&
+      typeof DeviceOrientationEvent.requestPermission === "function"
+    ) {
+      try {
+        const res = await DeviceOrientationEvent.requestPermission();
+        if (res === "granted") {
+          this.hasGyro = true;
+        }
+      } catch (_) {
+        // المتابعة عبر البديل اللمسي
       }
+    } else if ("DeviceOrientationEvent" in window) {
+      this.hasGyro = true;
     }
+  }
 
-    window.addEventListener('deviceorientation', (e) => {
-      if (e.alpha !== null && e.beta !== null) {
-        this.hasGyro = true;
-        // alpha: دوران حول المحور الرأسي (0 - 360)
-        this.yaw = (360 - e.alpha) % 360;
-        // beta: إمالة الهاتف للأمام/الخلف (عند حمل الهاتف عمودياً يكون ~90 درجة)
-        const adjustedPitch = e.beta - 90;
-        this.pitch = Math.max(-75, Math.min(85, adjustedPitch));
-      }
+  bindDeviceOrientation() {
+    window.addEventListener("deviceorientation", (event) => {
+      if (event.alpha === null && event.beta === null) return;
+      this.hasGyro = true;
+
+      const rawYaw = event.webkitCompassHeading ?? event.alpha ?? 0;
+      const rawPitch = (event.beta ?? 70) - 70;
+
+      this.yaw = this.normalizeAngle(rawYaw + this.touchYawOffset);
+      this.pitch = this.clamp(rawPitch + this.touchPitchOffset, -55, 65);
     }, true);
+  }
 
-    // دعم السحب بالإصبع أو الفأرة كخيار احتياطي إذا كان الجهاز بلا جيروسكوب
-    window.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('button')) return;
-      this.touchStartX = e.clientX;
-      this.touchStartY = e.clientY;
-    });
+  bindTouchFallback() {
+    window.addEventListener("touchstart", (e) => {
+      const target = e.target;
+      if (target && (target.closest("#fire-btn") || target.closest(".weapon-btn"))) {
+        return;
+      }
+      if (e.touches.length === 1) {
+        this.lastTouchX = e.touches[0].clientX;
+        this.lastTouchY = e.touches[0].clientY;
+      }
+    }, { passive: true });
 
-    window.addEventListener('pointermove', (e) => {
-      if (this.hasGyro || !this.touchStartX) return;
-      const dx = e.clientX - this.touchStartX;
-      const dy = e.clientY - this.touchStartY;
-      this.touchStartX = e.clientX;
-      this.touchStartY = e.clientY;
+    window.addEventListener("touchmove", (e) => {
+      if (this.lastTouchX === null || this.lastTouchY === null || e.touches.length !== 1) {
+        return;
+      }
+      const dx = e.touches[0].clientX - this.lastTouchX;
+      const dy = e.touches[0].clientY - this.lastTouchY;
+      this.lastTouchX = e.touches[0].clientX;
+      this.lastTouchY = e.touches[0].clientY;
 
-      this.yaw = (this.yaw - dx * 0.35 + 360) % 360;
-      this.pitch = Math.max(-75, Math.min(85, this.pitch + dy * 0.35));
-    });
+      this.touchYawOffset = this.normalizeAngle(this.touchYawOffset - dx * 0.28);
+      this.touchPitchOffset = this.clamp(this.touchPitchOffset - dy * 0.2, -55, 65);
 
-    window.addEventListener('pointerup', () => {
-      this.touchStartX = 0;
-      this.touchStartY = 0;
-    });
+      if (!this.hasGyro) {
+        this.yaw = this.touchYawOffset;
+        this.pitch = this.touchPitchOffset;
+      }
+    }, { passive: true });
+
+    window.addEventListener("touchend", () => {
+      this.lastTouchX = null;
+      this.lastTouchY = null;
+    }, { passive: true });
+  }
+
+  normalizeAngle(deg) {
+    return ((deg % 360) + 360) % 360;
+  }
+
+  clamp(val, min, max) {
+    return Math.max(min, Math.min(max, val));
   }
 }
