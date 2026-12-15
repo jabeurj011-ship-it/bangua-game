@@ -78,6 +78,7 @@ const cinematicDirector = new CinematicDirector({
     const shouldLaunch = cinematicLaunchPending;
     introPlaying = false;
     cinematicLaunchPending = false;
+    overlayEl?.classList.remove("cinematic-briefing");
     skipCinematicBtn?.classList.add("hidden");
     if (shouldLaunch) {
       campaignLaunchApproved = true;
@@ -745,6 +746,7 @@ cockpitBtn?.addEventListener("click", () => {
 viewModeBtn?.addEventListener("click", () => {
   viewMode = viewMode === "cinematic" ? "map" : (viewMode === "map" ? "camera" : "cinematic");
   applyViewMode();
+  if (viewMode === "camera") startCamera();
 });
 
 mapLayerBtn?.addEventListener("click", () => {
@@ -797,6 +799,7 @@ startBtn?.addEventListener("click", async () => {
     skipCinematicBtn?.classList.remove("hidden");
     cinematicLaunchPending = true;
     introPlaying = true;
+    overlayEl?.classList.add("cinematic-briefing");
     viewMode = "cinematic";
     try {
       if (!cinematicScene && cinematicCanvas) {
@@ -850,7 +853,12 @@ startBtn?.addEventListener("click", async () => {
   lastSpawnTime = performance.now();
   spawnAircraft();
 
-  geoNav.initMap("tactical-map");
+  if (worldMode === "campaign") {
+    miniMapWrapper?.classList.add("hidden");
+  } else {
+    miniMapWrapper?.classList.remove("hidden");
+    geoNav.initMap("tactical-map");
+  }
   if (!cinematicScene && cinematicCanvas) {
     try {
       const { CinematicScene } = await import("./cinematic-scene.js");
@@ -866,9 +874,13 @@ startBtn?.addEventListener("click", async () => {
   updateHud();
 
   try {
-    await sensors.init((x, y) => positionReticle(x, y));
+    if (worldMode === "campaign") {
+      sensors.initTouchOnly((x, y) => positionReticle(x, y));
+    } else {
+      await sensors.init((x, y) => positionReticle(x, y));
+      await startCamera();
+    }
   } catch (_) {}
-  try { await startCamera(); } catch (_) {}
   try {
     sfx.ensureContext();
     sfx.startEngineHum();
